@@ -298,14 +298,14 @@ $(function () {
                     if (results.length)
                         results.forEach(it => {
                             const name = it.name.replace(new RegExp("(" + this.filters.query + ")", "ig"),"<strong style='color:#79CFDC'>$1</strong>");
-                            const type = (it.type || it.task || "").toLowerCase();
-                            const task = it.task ? " for " + it.task.toLowerCase() : "";
+                            let type = (it.type || it.task || "").toLowerCase();
+                            const task = it.task.toLowerCase();
                             this.$tbody.append(this.templates.cardRow.render(it, name, type, task));
                         });
                     else this.$tbody.append(`<tr><td colspan="3" style="text-align:center;color: var(--text-primary);font-weight:bold;font-size:22px;">No matching results</td></tr>`);
                     $("#resultsTable").show();
-                    if(r.total===results.length || results.length<50) $('#total-count').text(results.length + ' found model cards');
-                    else $('#total-count').text("Top "+results.length+" found model cards (database size: "+r.total + ')');
+                    if (r.total === results.length || results.length < 50) $('#topic').attr('placeholder', `Search ${results.length} model cards or set a filter...`);
+                    else $('#topic').attr('placeholder', `Search ${r.total} model cards or set a filter...`);
                     this.first = false;
                 },
                 error: () => {
@@ -370,9 +370,8 @@ $(function () {
                 energyDashOffset: (energy / 2),
                 energyColor: energyColor,
                 isDraft: !it.desc,
-                creatorText:
-                    (it.desc || "") +
-                    (it.creator ? " uploaded by " + it.creator : ""),
+                versionText: (it.desc || ""),
+                creatorText: (it.creator ? it.creator : ""),
                 hasType: !!type,
                 type: type,
                 task: task

@@ -31,13 +31,13 @@ $(function () {
 });
 
 $('#login_password').click(function () {
-    $('#password_label').slideUp();
-    $('#email_label').slideDown();
+    $('#email_label').slideDown(0);
+    $('#password_label').slideUp(0);
 });
 
 $('#login_email').click(function () {
-    $('#password_label').slideDown();
-    $('#email_label').slideUp();
+    $('#password_label').slideDown(0);
+    $('#email_label').slideUp(0);
 });
 
 $('#login-confirm-btn').click(()=>{

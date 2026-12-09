@@ -4,20 +4,18 @@
     <title>TrAI</title>
     <meta charset="utf-8">
     <meta name="description" content="Transparency services for AI models">
-    <meta name="robots" content="index, follow"/>
+    <meta name="robots" content="index, follow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="author" content="mever">
-<!--    the following is a redeclaration early so that header elements are properly hidden beforehand if the page is slow to load-->
     <style>.hidden { display:none!important; }</style>
-    <link rel="shortcut icon" href="img/favicon.png"/>
+    <link rel="shortcut icon" href="img/favicon.png">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css">
     <link rel="stylesheet" href="css/themes.css">
-    <link rel="stylesheet" href="css/foundation.css"/>
-    <link rel="stylesheet" href="css/normalize.css"/>
-    <link rel="stylesheet" href="css/index.css"/>
+    <link rel="stylesheet" href="css/foundation.css">
+    <link rel="stylesheet" href="css/normalize.css">
+    <link rel="stylesheet" href="css/index.css">
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="js/shellui.js"></script>
-
 </head>
 <body>
 <script src="js/themes.js"></script>
@@ -25,25 +23,35 @@
     <div class="row bigWidth">
         <div class="small-12 medium-12 large-12 columns">
             <div class="header_wrapper">
-                <div id="service-logo">Transparent AI</div>
-                <p id="whats-this"   class="button modal__trigger" data-modal="#help"><i class="fa-solid fa-question"></i>&nbsp;&nbsp;About</p>
-                <p id="login-btn"    class="hidden success button"><i class="fa-solid fa-lock"></i>&nbsp;&nbsp;Login / Register</p>
-                <p id="account-btn"  class="hidden button"><i class="fa-solid fa-user"></i>&nbsp;&nbsp;<span id="account-name">Account</span></p>
-                <p id="new_card"     class="hidden button"><i class="fa-solid fa-pen-to-square"></i>&nbsp;&nbsp;New</p>
-                <p id="login-name"   style="hidden warning button"></p>
-                <span class="search_input">
-                    <input placeholder="Search for model name or text." type="text" id="topic">
-                </span>
-                <p id="total-count" style="color: var(--text-secondary)"></p>
+                <div class="header_top">
+                    <div id="service-logo">Transparent AI</div>
+                    <div class="header_search">
+                        <span class="search_input">
+                            <i class="fa-solid fa-magnifying-glass search_icon" aria-hidden="true"></i>
+                            <input placeholder="Search models or text…" type="text" id="topic" aria-label="Search for model name or text" autocomplete="off">
+                            <button type="button" id="search-filter-btn" class="search_filter_button" title="Search filters" aria-label="Search filters" aria-controls="filters" aria-haspopup="dialog" disabled>
+                                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                            </button>
+                        </span>
+                    </div>
+                    <div class="header_actions">
+                        <p id="whats-this" class="button modal__trigger" data-modal="#help"><i class="fa-solid fa-question" aria-hidden="true"></i><span>About</span></p>
+                        <p id="login-btn" class="hidden success button"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Create and edit</span></p>
+                        <p id="account-btn" class="hidden button"><i class="fa-solid fa-user" aria-hidden="true"></i><span id="account-name">Account</span></p>
+                        <p id="new_card" class="hidden button"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>New model</span></p>
+                        <p id="login-name" class="hidden warning button"></p>
+                    </div>
+                </div>
+                <div class="results_summary">
+                    <p id="total-count" role="status" aria-live="polite" aria-atomic="true"></p>
+                </div>
             </div>
-
         </div>
     </div>
-
+    <!-- Keep the original filter insertion point for filters.js and active filter chips. -->
     <div class="filters">
         <div class="row bigWidth">
-            <div class="small-12 medium-12 large-12 columns">
-            </div>
+            <div class="small-12 medium-12 large-12 columns"></div>
         </div>
     </div>
 </section>
@@ -63,11 +71,10 @@
     </div>
 </section>
 
-
 <section data-hide-in-iframe class="footer_section">
     <div class="row bigWidth footer_section_icons">
-        <img class="footer_section_logo" src="img/logo_og.png">
-        <img class="footer_section_eu" src="img/logo_FoundedbyEU_black.png">
+        <img class="footer_section_logo" src="img/logo_og.png" alt="Project logo">
+        <img class="footer_section_eu" src="img/logo_FoundedbyEU_black.png" alt="Funded by the European Union">
     </div>
     <div class="row bigWidth footer_section_text">
         Empowering media professionals against disinformation.
@@ -78,34 +85,27 @@
 
 <div id="login" class="popup">
     <div class="popup_content">
-        <h2 class="success title">Login</h2>
-        <ul style="text-align:left;margin-bottom:40px"><li>Create and edit model cards.</li><li>Aid by assistants.</li><li>Python integration.</li></ul>
+        <h2 class="success title">Enter as creator and <a href="handbook.html#creators" target="_blank">more</a></h2>
         <p id="login-error" class="error"></p>
-        <label for="username">Username</label><br />
-        <input type="text" id="username" name="username" /><br><br>
-        <br />
+        <div class="login-field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username">
+        </div>
         <div id="password_label">
-            <label for="password">Password for current users</label>
-            <input type="password" id="password" name="password" />
-            <p id="login_password">
-                <span class="learn-more"><a href="handbook.html#creators" target="_blank" style="float:left">Learn more</a></span>
-                Login/register with email?</p>
+            <label for="password"><span style="float: left">Password</span>
+            <span id="login_password">Register, forgot, or never set password?</span></label>
+            <input type="password" id="password" name="password" autocomplete="current-password">
         </div>
         <div id="email_label" style="display: none;">
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" />
-            <p id="login_email">
-                <span class="learn-more"><a href="handbook.html#creators" target="_blank" style="float:left">Learn more</a></span>
-                Login with password?</p>
+            <label for="email"><span style="float: left">Email to send login link</span> <span id="login_email">Have a password instead?</span></label>
+            <input type="email" id="email" name="email" autocomplete="email">
         </div>
-        <br><br>
         <div class="buttons">
-            <button id="login-confirm-btn" class="success button"><i class="fa-solid fa-lock"></i>&nbsp;&nbsp;Login</button>
+            <button id="login-confirm-btn" class="success button"><i class="fa-solid fa-lock"></i>&nbsp;&nbsp;Enter</button>
             <button class="button" id="cancel-login-btn"><i class="fa-solid fa-cancel"></i>&nbsp;&nbsp;Cancel</button>
         </div>
     </div>
 </div>
-
 
 <div id="index_message" class="popup">
     <div class="popup_content">
@@ -120,44 +120,143 @@
 <div id="help" class="modal modal__bg">
     <div class="modal__dialog">
         <div class="modal__content">
-        <div class="modal-cards">
-            <div class="modal-card">
-                <img src="img/create_img.png"><h2>A repository of AI models</h2>
-                <br>Search for model names or keywords. Add search filters.
-                <br>Notice information completion and eco-friendliness (obtained from energy consumption).<br>
-                <br>
-                <br>
-                <img src="img/manage_img.png"><h2>Presented as model cards</h2>
-                <p><br>These organize AI capabilities, usage, limits, risks, and repercussions of AI models.<br>Log in to enter new models.</p>
-                <br>
-                <img src="img/transparency_img.png"><h2>Why is this important?</h2>
-                <p style="margin: 0;"> <br>We promote transparent AI and responsible real-world use.<br>We provide structure and assistive tools (e.g., factual chat with each card).</p>
+            <div class="modal-cards">
+                <div class="modal-card">
+                    <img src="img/create_img.png" alt=""><h2>A repository of AI models</h2>
+                    Search for model names or keywords. Add search filters.
+                    <br>Information completion and eco-friendliness for local models.<br>
+                    <br><br>
+                    <img src="img/manage_img.png" alt=""><h2>Presented as model cards</h2>
+                    <p>Organize AI capabilities, usage, limits, risks, and repercussions.<br>Log in to add models.</p>
+                    <br>
+                    <img src="img/transparency_img.png" alt=""><h2>Why is this important?</h2>
+                    <p style="margin: 0;">For transparency and responsible real-world use.<br>For structure and assistance, like factual chat with each card.</p>
+                </div>
             </div>
+            <div class="modal__close modal-close">
+                <svg class="w-4 h-4" viewBox="0 0 24 24">
+                    <path d="M19 6.41l-1.41-1.41-5.59 5.59-5.59-5.59-1.41 1.41 5.59 5.59-5.59 5.59 1.41 1.41 5.59-5.59 5.59 5.59 1.41-1.41-5.59-5.59z"/>
+                    <path d="M0 0h12v12h-12z" fill="none"/>
+                </svg>
+            </div><br><br>
+            <div><a href="handbook.html" class="learn-more" target="_blank">Learn more in our handbook</a></div>
         </div>
-        <div href="" class="modal__close modal-close">
-            <svg class="w-4 h-4" viewBox="0 0 24 24">
-                <path d="M19 6.41l-1.41-1.41-5.59 5.59-5.59-5.59-1.41 1.41 5.59 5.59-5.59 5.59 1.41 1.41 5.59-5.59 5.59 5.59 1.41-1.41-5.59-5.59z"/>
-                <path d="M0 0h12v12h-12z" fill="none"/>
-            </svg>
-        </div><br><br>
-        <div><a href="handbook.html" class="learn-more" target="_blank">Learn more in our handbook</a></div>
     </div>
-
-</div>
 </div>
 
 <div id="filters" class="modal modal__bg"></div>
 <div id="edit-filter" class="modal modal__bg"></div>
-<!-- JS -->
 <script src="https://unpkg.com/mustache@4.2.0/mustache.min.js"></script>
 <script type="module">
     import { default as Keycloak } from 'https://cdn.jsdelivr.net/npm/keycloak-js@26.2.4/+esm';
-    window.Keycloak = Keycloak
+    window.Keycloak = Keycloak;
     window.dispatchEvent(new Event('keycloak-check-done'));
 </script>
 <script src="js/themes.js"></script>
 <script src="js/bearer.js"></script>
 <script src="js/index/filters.js"></script>
 <script src="js/index/main.js"></script>
+<script>
+    // Proxy the dynamically generated filter trigger, rather than replacing
+    // its original click handler or moving it outside its delegation scope.
+    (() => {
+        const button = document.getElementById('search-filter-btn');
+        const filterBar = document.querySelector('.header .filters');
+        if (!button || !filterBar) return;
+
+        let trigger = null;
+        const findTrigger = () => {
+            // Prefer a stable modal target or an explicitly marked trigger.
+            const explicit = filterBar.querySelector(
+                '[data-modal="#filters"], [data-modal="filters"], ' +
+                '[data-target="#filters"], [aria-controls="filters"], ' +
+                '[href="#filters"], [data-filter-trigger]'
+            );
+            if (explicit) return explicit;
+
+            // Support common names used by older filter-button templates.
+            const candidates = filterBar.querySelectorAll(
+                'button, a, .button, .filter, .modal__trigger, [role="button"]'
+            );
+            return Array.from(candidates).find(el => {
+                const labels = [el.textContent, el.title, el.getAttribute('aria-label')];
+                return labels.some(label => /^(?:[+＋]\s*)?(?:add\s+(?:a\s+|new\s+)?filters?|filters?|search\s+filters?|new\s+filter|filter\s+models|manage\s+filters?)$/i.test((label || '').trim())) ||
+                    /^(?:add[-_]filters?|filters?[-_](?:btn|button|add|trigger)|open[-_]filters|new[-_]filter)$/i.test(el.id);
+            }) || null;
+        };
+
+        const sync = () => {
+            const next = findTrigger();
+            if (trigger !== next) {
+                if (trigger) trigger.removeAttribute('data-search-filter-proxied');
+                trigger = next;
+            }
+            const available = !!trigger && !trigger.disabled &&
+                !trigger.closest('.hidden, [hidden]') &&
+                trigger.getAttribute('aria-disabled') !== 'true' &&
+                trigger.style.display !== 'none';
+            if (trigger) {
+                trigger.toggleAttribute('data-search-filter-proxied', available);
+            }
+            button.disabled = !available;
+            // Hide only the empty filter strip; keep active chips accessible.
+            const hasOtherContent = Array.from(filterBar.querySelectorAll('.columns')).some(col =>
+                Array.from(col.children).some(el => el !== trigger &&
+                    !el.matches('.hidden, [hidden], script, template') &&
+                    el.style.display !== 'none')
+            );
+            filterBar.classList.toggle('filters-empty', !hasOtherContent);
+        };
+
+        button.addEventListener('click', () => {
+            sync();
+            if (trigger && !button.disabled) trigger.click();
+        });
+        new MutationObserver(sync).observe(filterBar, {
+            childList: true, subtree: true, characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'style', 'hidden', 'disabled', 'aria-disabled',
+                'data-modal', 'data-target', 'aria-controls', 'data-filter-trigger', 'title', 'id']
+        });
+        sync();
+    })();
+</script>
+<script>
+    // Keep #total-count as the existing main.js update target. Compact only
+    // recognizable count-only messages; preserve other text and rich markup.
+    (() => {
+        const counter = document.getElementById('total-count');
+        if (!counter) return;
+
+        const number = '[0-9]+(?:[,\\.\\u00a0\\u202f][0-9]{3})*';
+        const pair = new RegExp(
+            `^(?:showing\\s+)?(${number})\\s*(?:models?|results?)?\\s*` +
+            `(?:of|out of|/)\\s*(${number})\\s*(?:models?|results?)?` +
+            `(?:\\s+(?:found|available|total))?\\.?$`, 'i'
+        );
+        const single = new RegExp(
+            `^(?:(?:showing|found|total(?:\\s+(?:models?|results?))?|models?|results?)\\s*:?\\s*)?` +
+            `(${number})(?:\\s+(?:models?|results?))?` +
+            `(?:\\s+(?:found|available|in total))?\\.?$`, 'i'
+        );
+        const normalize = () => {
+            if (counter.childElementCount) return;
+            const raw = counter.textContent.trim();
+            const matchedPair = raw.match(pair);
+            const matchedSingle = raw.match(single);
+            let compact = raw;
+            if (matchedPair) {
+                compact = `${matchedPair[1]} / ${matchedPair[2]} models`;
+            } else if (matchedSingle) {
+                compact = `${matchedSingle[1]} ${matchedSingle[1] === '1' ? 'model' : 'models'}`;
+            }
+            if (compact !== raw) counter.textContent = compact;
+        };
+        new MutationObserver(normalize).observe(counter, {
+            childList: true, characterData: true, subtree: true
+        });
+        normalize();
+    })();
+</script>
 </body>
 </html>

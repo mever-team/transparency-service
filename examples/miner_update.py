@@ -8,7 +8,7 @@ from aicard.utils.import_addons import huggingface_redirect, github_redirect, ol
 from aicard.service.assistants import SemanticMatcher
 from urllib.parse import urlparse
 
-conn = aic.connect("https://trai.mever.gr", username="admin", password="admin")
+conn = aic.connect("http://127.0.0.1:5000", username="admin", password="admin")
 card_names = {card["name"] for card in conn.status()["cards"]}
 
 logger = aic.service.logger.Logger()
@@ -20,6 +20,8 @@ matcher = SemanticMatcher(
     promote_filling_simple_fields=0.1)
 matcher.start(logger=logger)
 
+qualities = []
+completions = []
 cards = conn.owned_cards()
 for _card in tqdm(cards):
     card = conn.attach(_card["id"])
@@ -41,8 +43,12 @@ for _card in tqdm(cards):
     if not urlparse(url).path.lower().endswith((".md", ".markdown")):
         text = trafilatura.extract(text, output_format="markdown", include_formatting=True, include_links=True)
     if not text: continue
-    matcher.complete_from_markdown(local_card, url, text, ["", ""])
-
+    completion = matcher.complete_from_markdown(local_card, url, text, ["", ""])
     card.assign(local_card)
     card.commit()
-    logger.info("Updated card "+card.overview.name+" with id "+str(_card["id"]))
+    completions.append(completion)
+    qualities.append(1 if card.safety.ethics or card.safety.fairness or card.safety.risks or card.safety.security or card.safety.caveats else 0)
+
+    logger.info("Updated card "+card.overview.name+" with id "+str(_card["id"])
+                +f"\n * avg completion {sum(completions)/len(completions):.3f}"
+                +f"\n * avg quality {sum(qualities)/len(qualities):.3f}")

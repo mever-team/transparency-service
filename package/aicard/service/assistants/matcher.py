@@ -343,7 +343,7 @@ class SemanticMatcher(Assistant):
         if not card.overview.creator: card.overview.creator = creator
         if not card.overview.date: card.overview.date = date.today().strftime("%Y-%m-%d")
         if not card.overview.home: card.overview.home = url
-
+        return used_text/len(text)
 
     def complete_from_text(self, card: ModelCard, url:str, text:str, user_messages=["dummy message list"], progress_partition=(0,1)):
         soup = BeautifulSoup(text, "html.parser")
