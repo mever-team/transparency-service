@@ -1,508 +1,305 @@
-/* 
-=====================================
-HOW TO ADD A NEW FILTER
-=====================================
-init_dashboards()
-    Design the dashboard of the filter
-    The user interact with it to set the value for the filter
-    Store it in this.dashboard
-        html: the actual dashboard
-        setState: a funtion to set css styles if filter is active
-        description: the user will see this
-    
-bindEvents()
-    Bind your event of the dashboard
-
-init_options()
-    Initialize the value to false.
-
-init_captions()
-    Design the caption and create an update function
-*/
+/* Transparent AI — repository browsing and filters.
+ * Existing backend: POST /transparency/cards, grouped GET option lists.
+ * Only the two new property contracts below are provisional. */
 $(function () {
-    var userFilterOn = false;
-    var draftFilterOn = false;
+    'use strict';
+    const $topic = $('#topic');
+    const $tbody = $('#resultsTable tbody');
+    const $chips = $('.header .filters .columns');
+    const $modal = $('#filters');
+    const $grid = $('#model-category-grid');
+    const $intro = $('#model-browse-intro');
+    const $error = $('#search-error');
+    const tabs = ['task', 'type', 'properties'];
+    const optionGroups = {task: [], type: []};
+    const optionErrors = {task: false, type: false};
+    const optionReady = {task: false, type: false};
+    const emptyState = () => ({task: [], type: [], info: 0, eco: 0, parameters: ''});
+    let applied = emptyState();
+    let draft = emptyState();
+    let showAll = false;
+    let databaseTotal = null;
+    let currentTab = 'task';
+    let previousFocus = null;
+    let timer, request = null, requestId = 0;
+    let cardTemplate = null;
+    const countFormat = new Intl.NumberFormat();
 
-    var filters = {
-        filters: {}, // goes to backend
-        templates: {}, // {name: {template: .mustache, render: function()},...}
-        options: {}, // dropdown menu
-        dashboards: {}, // html strings e.g. {type: "...",...}
-        current:[], // current editable filters [{name:, value:}, ...]
-        captions: {}, 
-        lastUpdate: 0,
-        pending: null,
-        first: true,
-        delay: 150,
-
-        init: async function() {
-            await this.init_templates();
-            this.init_filters();
-            this.init_options();
-            await this.init_dashboards();
-            this.init_captions();
-            this.cacheDom();
-            this.filtersRender();
-            this.bindEvents();
-            this.request();
-        },
-
-        cacheDom: function() {
-            this.$topic = $("#topic");
-            this.$tbody = $("#resultsTable tbody");
-            this.$filters = $(".filters .columns");
-            this.$modal = $(".modal.modal__bg#filters");
-        },
-
-        init_dashboards: async function() {
-            this.dashboards.task = {html: "", setState: this.taskSetState.bind(this), description: 'Filter Model Cards by task.'};
-            this.dashboards.type = {html: "", setState: this.typeSetState.bind(this), description: 'Filter Model Cards by model architecture or algorithm.'};
-            this.dashboards.info = {html: "", setState: this.infoSetState.bind(this), description: 'Show only model cards based on how complete their information is.'};
-            this.getTaskDashboard().then(function (html) { this.dashboards.task.html = html; }.bind(this));
-            this.getTypeDashboard().then(function (html) { this.dashboards.type.html = html; }.bind(this));
-            this.dashboards.info.html = this.getInfoDashboard();
-        },
-
-        init_captions: function() {
-            this.captions.task = {update: this.updateTaskCaption.bind(this)};
-            this.captions.type = {update: this.updateTypeCaption.bind(this)};
-            this.captions.info = {update: this.updateInfoCaption.bind(this)};
-        },
-
-        init_options: function() {
-            this.options.task = {active: false};
-            this.options.type = {active: false};
-            this.options.info = {active: false};
-        },
-
-        init_templates: async function () {
-            this.templates.cardRow = {template: "", render: this.cardRowRender.bind(this), path: "templates/index/cardRow.mustache"};
-            this.templates.modal = {template: "", render: this.modalRender.bind(this), path: "templates/index/filtersModal.mustache"};
-            this.templates.editModal = {template: "", render: this.EditModalRender.bind(this), path: "templates/index/filtersModal.mustache"};
-            await this.loadTemplates(this.templates);
-        },
-
-        init_filters: function() {
-            this.filters.query = '';
-        },
-
-        bindEvents: function() { 
-            this.$filters.on('click', '#new-filter', this.newFilter.bind(this));
-            this.$filters.on('click', '.remove-filter', this.removeFilter.bind(this));
-            this.$filters.on('click', '#edit-filter', this.editFilter.bind(this));
-            this.$modal.on('change', '#filter-select', this.dashboardRender.bind(this));
-            this.$topic.on("keyup", this.topicCallback.bind(this));
-            this.$modal.on('click', '.filter-done', this.done.bind(this));
-            this.$modal.on('click', '.filter-cancel', this.cancel.bind(this));
-            this.$modal.on('click', '.filter-dashboard[data-filter="task"]', this.filterTask.bind(this));
-            this.$modal.on('click', '.filter-dashboard[data-filter="type"]', this.filterType.bind(this));
-            this.$modal.on('input', '.filter-dashboard[data-filter="info"] .info-input', this.filterInfo.bind(this));
-        },
-
-
-        ////////////////////////////
-        //       Ugly Logic       //
-        ////////////////////////////
-
-        updateTaskCaption: function(){
-            let value = ''
-            this.filters.task.forEach(item => { 
-                value += `<span class="captionValue">${noLineBreak(item)}</span> `
-            })
-            this.captionBuilder('task', value)
-        },
-
-        updateTypeCaption: function(){
-            let value = ''
-            this.filters.type.forEach(item => { 
-                value += `<span class="captionValue">${noLineBreak(item)}</span> `
-            })
-            this.captionBuilder('type', value)
-        },
-
-        updateInfoCaption: function(){
-            const value = `<span class="captionValue">${this.filters.info}&nbsp;%</span>`
-            this.captionBuilder('info', value);
-        },
-
-        captionBuilder: function(filter, value){
-            const icon = '<i class="fa-solid fa-pencil"></i>'
-            const $caption = $('<div>').html(`${icon}&nbsp;${capitalizeFirstLetter(filter)}:  ${value}`);
-            const $cancel = $('<div>').html(`<span class="remove-filter">X</span>`);
-            this.$filters.find(`[data-filter="${filter}"]`).empty().append($caption).append($cancel);
-        },
-
-        taskSetState: function() {
-            const index = this.current.findIndex(item => item.name === "task");
-            this.current[index].value.forEach(function(task){
-                this.$modal.find('[data-filter="' + task + '"]').addClass("active");
-            }.bind(this));
-            // update optgroups
-            $('.filter-optgroup').each(function () {
-                const options = $(this).nextUntil('.filter-optgroup', '.filter-option');
-                if (options.filter('.active').length === options.length) {
-                    $(this).addClass('active');
-                } else {
-                    $(this).removeClass('active');
-                }
-            });
-        },
-        typeSetState: function() {
-            const index = this.current.findIndex(item => item.name === "type");
-            this.current[index].value.forEach(function(type){
-                this.$modal.find('[data-filter="' + type + '"]').addClass("active");
-            }.bind(this));
-            // update optgroups
-            $('.filter-optgroup').each(function () {
-                const options = $(this).nextUntil('.filter-optgroup', '.filter-option');
-                if (options.filter('.active').length === options.length) {
-                    $(this).addClass('active');
-                } else {
-                    $(this).removeClass('active');
-                }
-            });
-        },
-        infoSetState: function() {
-            const index = this.current.findIndex(item => item.name === "info");
-            $('.info-input')
-                .val(this.current[index].value)
-                .css('background', 'linear-gradient(90deg, #3e3e3e '+ this.current[index].value + '%, #EEEEEE '+this.current[index].value+'%)');
-            $('.info-value').text(this.current[index].value);
-            
-        },
-        editFilter: function(e) {
-            if ($(e.target).closest('.remove-filter').length) return;
-            const filter = $(e.currentTarget).attr('data-filter');
-            this.current.push({name: filter, value: this.filters[filter]});
-            this.EditModalRender(filter);
-            this.dashboards[filter].setState();
-        },
-        EditModalRender: function(filter) {
-            const dashboard = this.dashboards[filter].html;
-            this.$modal.addClass('modal--active').html(this.templates.editModal.template);
-            $('.filter-title h1').text('Edit Filter')
-            $filterdashboard = $(".filter-dashboard");
-            $filterdashboard
-                .html(dashboard)
-                .attr('data-filter', filter)
-                .css('overflow-y', 'auto');
-            $('.dashboard-description').text(capitalizeFirstLetter(filter)+': '+this.dashboards[filter].description);
-        },
-
-        filterInfo: function(e) {
-            const index = this.current.findIndex(item => item.name === "info");
-            this.current[index].value = $(e.currentTarget).val();
-            $('.info-value').text(this.current[index].value);
-            $(e.currentTarget).css('background', 'linear-gradient(90deg, #3e3e3e '+ this.current[index].value + '%, #EEEEEE '+this.current[index].value+'%)');
-        },
-        filterTask: function(e) {
-            const $target = $(e.target)
-            if ($target.hasClass('filter-optgroup')) {
-                // multiple selection
-                $target.toggleClass("active");
-                if ($target.hasClass('active')){
-                    $target.nextUntil('.filter-optgroup', '.filter-option:not(.active)').trigger('click');
-                }
-                else{
-                    $target.nextUntil('.filter-optgroup', '.filter-option.active').trigger('click');
-                }
-            }
-            const option = $target.attr('data-filter')
-            if (!(option && $target.hasClass('filter-option'))) return;
-            $target.toggleClass("active");
-            const index = this.current.findIndex(item => item.name === "task");
-            if(this.current[index].value.includes(option)){
-                this.current[index].value.splice(this.current[index].value.indexOf(option), 1);
-            }
-            else {
-                this.current[index].value.push(option);
-            }
-            // check if optgroup must have active class
-            const optgroup = $target.prevAll('.filter-optgroup').first();
-            const options = optgroup.nextUntil('.filter-optgroup', '.filter-option');
-            if (options.length > 0 && options.filter('.active').length === options.length) {
-                optgroup.addClass('active');
+    // Confirm these two keys, comparison directions and units with the backend.
+    // Existing task/type arrays and info (percent string) remain unchanged.
+    function propertyPayload(state) {
+        const properties = {};
+        if (state.info > 0) properties.info = String(state.info);
+        if (state.eco > 0) properties.eco = String(state.eco); // minimum eco score, 0–100
+        if (state.parameters !== '') properties.parameters = String(state.parameters); // maximum raw count
+        return properties;
+    }
+    function payload() {
+        const data = {query: String($topic.val() || '').trim()};
+        for (const key of ['task', 'type']) if (applied[key].length) data[key] = applied[key].slice();
+        return Object.assign(data, propertyPayload(applied));
+    }
+    function hasFilters() {
+        return applied.task.length || applied.type.length || applied.info > 0 || applied.eco > 0 || applied.parameters !== '';
+    }
+    function isLanding() { return !showAll && !String($topic.val() || '').trim() && !hasFilters(); }
+    function copyState(state) { return {...state, task: state.task.slice(), type: state.type.slice()}; }
+    function icon(name) { return $('<i>', {class: 'fa-solid ' + name, 'aria-hidden': 'true'}); }
+    function updateView() {
+        const landing = isLanding();
+        document.body.dataset.indexView = landing ? 'landing' : 'results';
+        $('#model-browse').prop('hidden', !landing);
+        $('#resultsTable').prop('hidden', landing);
+        if (landing) $tbody.empty();
+        const count = databaseTotal;
+        $intro.text((count === null ? '' : `There ${count === 1 ? 'is' : 'are'} ${countFormat.format(count)} ${count === 1 ? 'model' : 'models'} in our database. `) + 'Looking for a specific task?');
+    }
+    function parseGroups(data) {
+        if (!Array.isArray(data)) throw new Error('Invalid options response');
+        const groups = [];
+        let group = null;
+        for (const item of data) {
+            if (typeof item !== 'string' || !item.trim()) continue;
+            if (item.startsWith('#')) {
+                group = {name: item.slice(1).trim(), values: []};
+                groups.push(group);
             } else {
-                optgroup.removeClass('active');
+                if (!group) { group = {name: '', values: []}; groups.push(group); }
+                if (!group.values.includes(item)) group.values.push(item);
             }
-        },
-        filterType: function(e) {
-            const $target = $(e.target)
-            if ($target.hasClass('filter-optgroup')) {
-                // multiple selection
-                $target.toggleClass("active");
-                if ($target.hasClass('active')){
-                    $target.nextUntil('.filter-optgroup', '.filter-option:not(.active)').trigger('click');
-                }
-                else{
-                    $target.nextUntil('.filter-optgroup', '.filter-option.active').trigger('click');
-                }
-            }
-            const option = $target.attr('data-filter')
-            if (!(option && $target.hasClass('filter-option'))) return;
-            $target.toggleClass("active");
-            const index = this.current.findIndex(item => item.name === "type");
-            if(this.current[index].value.includes(option)){
-                this.current[index].value.splice(this.current[index].value.indexOf(option), 1);
-            }
-            else {
-                this.current[index].value.push(option);
-            }
-            // check if optgroup must have active class
-            const optgroup = $target.prevAll('.filter-optgroup').first();
-            const options = optgroup.nextUntil('.filter-optgroup', '.filter-option');
-            if (options.length > 0 && options.filter('.active').length === options.length) {
-                optgroup.addClass('active');
-            } else {
-                optgroup.removeClass('active');
-            }
-        },
-        newFilter: function() {
-            this.templates.modal.render();
-        },
-        removeFilter: function(event) {
-            const $el = $(event.target).closest('p');
-            const filter = $el.attr('data-filter');
-            delete this.filters[filter];
-            $el.next('br').remove();
-            $el.remove();
-            this.options[filter].active = false;
-            this.request();
-        },
-        topicCallback: function () {
-                const now = Date.now();
-                if (now - this.lastUpdate < this.delay && !this.first) {
-                    clearTimeout(this.pending);
-                    this.pending = setTimeout(this.request.bind(this), this.delay);
-                    return;
-                }
-                this.lastUpdate = now;
-                this.filters.query = this.$topic.val().trim();
-                this.request();
-            },
-        request: function() {
-            if (this.first) $('#loading').show();
-            $.ajax({
-                url: "/transparency/cards",
-                method: "POST",
-                contentType: "application/json",
-                data: JSON.stringify(this.filters),
-                success: r => {
-                    $('#loading').hide();
-                    const results = r.results || [];
-                    
-                    $('#search_results_wrapper').text("Showing");
-                    $('#search_results').text(results.length + " of " + (r.total || 0));
-                    this.$tbody.empty();
-
-                    if (results.length)
-                        results.forEach(it => {
-                            const name = it.name.replace(new RegExp("(" + this.filters.query + ")", "ig"),"<strong style='color:#79CFDC'>$1</strong>");
-                            let type = (it.type || it.task || "").toLowerCase();
-                            const task = it.task.toLowerCase();
-                            this.$tbody.append(this.templates.cardRow.render(it, name, type, task));
-                        });
-                    else this.$tbody.append(`<tr><td colspan="3" style="text-align:center;color: var(--text-primary);font-weight:bold;font-size:22px;">No matching results</td></tr>`);
-                    $("#resultsTable").show();
-                    if (r.total === results.length || results.length < 50) $('#topic').attr('placeholder', `Search ${results.length} model cards or set a filter...`);
-                    else $('#topic').attr('placeholder', `Search ${r.total} model cards or set a filter...`);
-                    this.first = false;
-                },
-                error: () => {
-                    $('#loading').hide();
-                    this.first = false;
-                    console.error("Error fetching results");
-                }
-            });
-        },
-        dashboardRender: function(event){
-            const selectedDashboard = $(event.target).val();
-            $filterdashboard = $(".filter-dashboard");
-            $filterdashboard.attr('data-filter', selectedDashboard);
-            $dashboard = $(".dashboard");
-            const index = this.current.findIndex(item => item.name === selectedDashboard);
-            if (index === -1){
-                this.appendToCurrent(selectedDashboard);
-            }
-            $filterdashboard.css('overflow-y', 'hidden');
-            $dashboard.slideUp(300, function() {
-                $filterdashboard.html(this.dashboards[selectedDashboard].html);
-                $('.dashboard-description').text(this.dashboards[selectedDashboard].description);
-                this.dashboards[selectedDashboard].setState();
-                $dashboard.slideDown(400, function(){
-                    $filterdashboard.css('overflow-y', 'auto');
-                });
-            }.bind(this));
-        },
-        modalRender: function (){
-            this.$modal.addClass('modal--active').html(this.templates.modal.template);
-            $dashboard = $(".dashboard");
-            $dashboard.hide();
-            $('.filter-title h1').text('Filters')
-            Object.keys(this.options).forEach(filter => {
-                if (this.options[filter].active) return;
-                $('<option>')
-                    .val(filter)
-                    .text(capitalizeFirstLetter(filter))
-                    .appendTo(this.$modal.find('#filter-select'));
-            });
-        },
-        cardRowRender: function (it, name, type, task) {
-            const percent = Math.round(it.quality * 100);
-            const qualityColor =
-                percent > 70 ? 'var(--green-primary)' :
-                percent > 40  ? 'var(--yellow-primary)' :
-                '#F87F76';
-            const energy= Math.max(0, Math.min(200, parseFloat(it.energy) || 0));
-            const energyColor =
-                100-energy/2 > 70 ? 'var(--green-primary)' :
-                100-energy/2 > 40 ? 'var(--yellow-primary)' :
-                '#F87F76';
-            const view = {
-                id: it.id,
-                name: name,
-                percent: percent,
-                dashOffset: 100 - percent,
-                qualityColor: qualityColor,
-                description: it.description || "",
-                energy: energy,
-                hasEnergy: energy!==0,
-                energyDashOffset: (energy / 2),
-                energyColor: energyColor,
-                isDraft: !it.desc,
-                versionText: (it.desc || ""),
-                creatorText: (it.creator ? it.creator : ""),
-                hasType: !!type,
-                type: type,
-                task: task
-            };
-            return Mustache.render(this.templates.cardRow.template, view);
-        },
-        filtersRender: function() {
-            this.$filters.html("");
-            $('<p>')
-                .attr('id', 'new-filter')
-                .addClass('filter button modal__trigger')
-                .attr('data-modal', '#filters')
-                .html('<div><i class="fa-solid fa-plus"></i>&nbsp;&nbsp;New filter</div>')
-                .appendTo(this.$filters);
-            
-        },
-        appendToCurrent: function(filter) {
-            if (filter === 'type'){ this.current.push({name: 'type', value: []}) }
-            else if (filter === 'task'){ this.current.push({name: 'task', value: []}) }
-            else if (filter === 'info'){ this.current.push({name: 'info', value: '0'}) }
-        },
-        getTaskDashboard: function () {
-            return $.getJSON('/transparency/options/overview/task').then(function (data) {
-                    const $element = $('<div>');
-                    data.forEach(taskOption => {
-                        const $span = $('<span>');
-                        if (taskOption.startsWith("#")) {
-                            $span
-                                .text(taskOption.replace("#", ""))
-                                .addClass("filter-optgroup");
-                        } else {
-                            $span
-                                .text(taskOption)
-                                .addClass("filter-option")
-                                .attr("data-filter", taskOption);
-                        }
-                        $element.append($span);
-                    });
-                    return $element.html();
-                })
-                .catch(function (err) {
-                    console.error(err);
-                });
-        },
-        getTypeDashboard: function() {
-            return $.getJSON('/transparency/options/overview/type').then(function(data) {
-                const $element = $('<div>');
-                data.forEach(typeOption => {
-                    const $span = $('<span>');
-                    if (typeOption.startsWith("#")) {
-                        $span
-                            .text(typeOption.replace("#", ""))
-                            .addClass("filter-optgroup");
-                    } else {
-                        $span
-                            .text(typeOption)
-                            .addClass("filter-option")
-                            .attr("data-filter", typeOption);
-                    }
-                    $element.append($span);
-                });
-                return $element.html()
-            }.bind(this))
-            .fail((err) => {
-                console.error(err);
-            });
-        }, 
-        getInfoDashboard: function () {
-            return 'Info at least <span class="info-value">0</span>% <input type="range" class="info-input" min="0" max="100" step="1" value="0"/>'
-        },
-        done: function() {
-            for (let current of this.current) {
-                if (!(this.options[current.name].active)) {
-                    if (current.name === 'info' && current.value === '0') {
-                        this.$modal.removeClass('modal--active');
-                        continue;
-                    }
-                    this.addfilter(current.name);
-                    this.options[current.name].active = true;
-                }
-                this.filters[current.name] = current.value;
-                this.captions[current.name].update()
-                this.$modal.removeClass('modal--active');
-                $('#edit-filter').each(function () {
-                    const spans = $(this).find('span');
-                    if (spans.length === 1) {
-                        spans.trigger('click');
-                    }
-                });
-            }
-            this.current = []
-            this.request();
-        },
-        cancel: function() {
-            this.$modal.removeClass('modal--active');
-        },
-        addfilter: function(filter) {
-            var newP = $('<p>');
-            newP
-                .attr('data-filter', filter)
-                .attr('id', 'edit-filter')
-                .addClass('filter button secondary success')
-            this.$filters.children('p').eq(-1).before(newP);
-            this.$filters.children('p').eq(-1).before(newP, $('<br>'));
-
-        },
-
-        loadTemplates: async function(templates) {
-            const keys = Object.keys(templates);
-            const promises = keys.map(key => $.get(templates[key].path));
-            
-            const results = await Promise.all(promises);
-            
-            results.forEach((template, index) => { 
-                if (keys[index] === "editModal") {
-                    const $html = $('<div>').html(template);
-                    $html.find('label[for="filter-select"]').remove();
-                    $html.find('select#filter-select').remove();
-                    template = $html.html();
-                }
-                templates[keys[index]].template = template;
-            });
         }
-    };
-
-    function capitalizeFirstLetter(val) {
-        return String(val).charAt(0).toUpperCase() + String(val).slice(1);
+        return groups.filter(group => group.values.length);
     }
-    function noLineBreak(string) {
-        return string.replaceAll(' ', '&nbsp;').replaceAll('-', '&#8209;')
+    const categoryIcons = {'multimodal':'fa-shapes', 'computer vision':'fa-image', 'natural language processing':'fa-language', 'audio':'fa-wave-square', 'tabular':'fa-table', 'reinforcement learning':'fa-robot', 'other':'fa-ellipsis'};
+    function renderCategories() {
+        $grid.find('[data-category]').remove();
+        optionGroups.task.forEach((group, i) => {
+            if (!group.name) return;
+            const glyph = categoryIcons[group.name.toLowerCase()] || 'fa-layer-group';
+            $('<button>', {type:'button', class:'model-category', 'data-category':i})
+                .append(icon(glyph), $('<span>').text(group.name), icon('fa-chevron-right').addClass('category-arrow')).appendTo($grid);
+        });
+        $('#category-status').text(optionErrors.task ? 'Task categories could not be loaded. You can still search or show all models.' : !optionReady.task ? 'Loading task categories…' : '');
     }
+    function loadOptions(key) {
+        return $.getJSON('/transparency/options/overview/' + key).then(data => {
+            optionGroups[key] = parseGroups(data);
+            optionReady[key] = true;
+            optionErrors[key] = false;
+        }).catch(() => { optionErrors[key] = true; optionReady[key] = true; }).then(() => {
+            if (key === 'task') renderCategories();
+            if ($modal.hasClass('modal--active')) renderOptions(key);
+        });
+    }
+    function describeList(key, values) {
+        const complete = optionGroups[key].find(g => g.name && g.values.length === values.length && g.values.every(v => values.includes(v)));
+        if (complete) return complete.name;
+        return values.length > 3 ? `${values.length} selected` : values.join(', ');
+    }
+    function parameterLabel(value) {
+        for (const [unit, scale] of [['T',1e12], ['B',1e9], ['M',1e6], ['K',1e3]]) if (Number(value) >= scale) return `${Number((Number(value)/scale).toPrecision(6))}${unit}`;
+        return countFormat.format(Number(value));
+    }
+    function renderChips() {
+        $chips.empty();
+        const add = (key, label, value, tab) => {
+            const $chip = $('<div>', {class:'filter active-filter', 'data-filter':key});
+            $('<button>', {type:'button', class:'filter-chip-edit', 'data-edit-tab':tab, title:value}).append(icon('fa-pencil'), $('<span>').text(`${label}: ${value}`)).appendTo($chip);
+            $('<button>', {type:'button', class:'remove-filter', 'data-remove':key, 'aria-label':`Remove ${label} filter`}).append(icon('fa-xmark')).appendTo($chip);
+            $chips.append($chip);
+        };
+        for (const key of ['task','type']) if (applied[key].length) add(key, key === 'task' ? 'Task' : 'Type', describeList(key, applied[key]), key);
+        if (applied.info > 0) add('info','Info',`≥ ${applied.info}%`,'properties');
+        if (applied.eco > 0) add('eco','Eco',`≥ ${applied.eco}%`,'properties');
+        if (applied.parameters !== '') add('parameters','Parameters',`≤ ${parameterLabel(applied.parameters)}`,'properties');
+        $('.header .filters').toggleClass('filters-empty', !$chips.children().length);
+        $('#search-filter-btn').prop('disabled', false);
+    }
+    function renderOptions(key) {
+        const $dashboard = $modal.find(`.filter-dashboard[data-filter="${key}"]`).empty();
+        if (!optionReady[key] || optionErrors[key]) {
+            $dashboard.append($('<p>', {class:'dashboard-description'}).text(optionErrors[key] ? 'Options could not be loaded.' : 'Loading options…'));
+            if (optionErrors[key]) $dashboard.append($('<button>', {type:'button', 'data-retry':key, class:'filter-retry'}).text('Retry'));
+            return;
+        }
+        const selected = new Set(draft[key]);
+        optionGroups[key].forEach((group, index) => {
+            const $group = $('<div>', {class:'filter-option-group'});
+            if (group.name) {
+                const all = group.values.every(v => selected.has(v));
+                const some = group.values.some(v => selected.has(v));
+                const $label = $('<label>', {class:'filter-optgroup'});
+                $('<input>', {type:'checkbox', 'data-group':index, 'data-kind':key}).prop({checked:all, indeterminate:some && !all}).appendTo($label);
+                $label.append($('<span>').text(group.name)).appendTo($group);
+            }
+            for (const value of group.values) {
+                const $label = $('<label>', {class:'filter-option'});
+                $('<input>', {type:'checkbox', 'data-kind':key, 'data-option':value}).prop('checked', selected.has(value)).appendTo($label);
+                $label.append($('<span>').text(value)).appendTo($group);
+            }
+            $dashboard.append($group);
+        });
+    }
+    function updateGroupChecks(key) {
+        const $dashboard = $modal.find(`.filter-dashboard[data-filter="${key}"]`);
+        $dashboard.find('[data-group]').each(function () {
+            const values = optionGroups[key][Number(this.dataset.group)].values;
+            const all = values.every(v => draft[key].includes(v));
+            this.checked = all;
+            this.indeterminate = !all && values.some(v => draft[key].includes(v));
+        });
+    }
+    function updateSlider(key) {
+        const value = Number($(`#filter-${key}`).val()) || 0;
+        $(`#filter-${key}`).css('--range-fill', `${value}%`).attr('aria-valuetext', value ? `${value}% minimum` : 'Any');
+        $(`#filter-${key}-value`).text(value ? `≥ ${value}%` : 'Any');
+        draft[key] = value;
+    }
+    function restoreProperties() {
+        for (const key of ['info','eco']) { $(`#filter-${key}`).val(draft[key]); updateSlider(key); }
+        let unit = 1e9;
+        if (draft.parameters !== '') unit = [1e12,1e9,1e6,1e3,1].find(n => Number(draft.parameters) >= n) || 1;
+        $('#filter-parameter-unit').val(String(unit));
+        $('#filter-parameters').val(draft.parameters === '' ? '' : Number(draft.parameters)/unit)[0].setCustomValidity('');
+    }
+    function switchTab(tab, focus = false) {
+        if (!tabs.includes(tab)) return;
+        currentTab = tab;
+        $modal.find('[role="tab"]').each(function () {
+            const active = this.dataset.tab === tab;
+            this.setAttribute('aria-selected', String(active)); this.tabIndex = active ? 0 : -1;
+            if (active && focus) this.focus();
+        });
+        $modal.find('[data-panel]').each(function () { this.hidden = this.dataset.panel !== tab; });
+    }
+    function openFilters(tab = 'task') {
+        draft = copyState(applied);
+        previousFocus = document.activeElement;
+        for (const key of ['task','type']) renderOptions(key);
+        restoreProperties();
+        $modal.addClass('modal--active').attr('aria-hidden','false').find('.modal__content').addClass('modal__content--active');
+        $('#search-filter-btn').attr('aria-expanded','true');
+        switchTab(tab,true);
+    }
+    function closeFilters() {
+        $modal.removeClass('modal--active').attr('aria-hidden','true').find('.modal__content').removeClass('modal__content--active');
+        $('#search-filter-btn').attr('aria-expanded','false');
+        if (previousFocus?.isConnected) previousFocus.focus();
+        else $('#search-filter-btn').trigger('focus');
+        previousFocus = null;
+        draft = emptyState();
+    }
+    function applyFilters() {
+        const field = $('#filter-parameters')[0];
+        field.setCustomValidity('');
+        const raw = field.value;
+        if (!field.validity.valid) { switchTab('properties'); field.reportValidity(); return; }
+        const total = Number(raw) * Number($('#filter-parameter-unit').val());
+        if (raw !== '' && (!Number.isSafeInteger(total) || total < 0)) {
+            field.setCustomValidity('Enter a non-negative whole number of parameters within the supported range.');
+            switchTab('properties'); field.reportValidity(); return;
+        }
+        draft.parameters = raw === '' ? '' : total;
+        const changed = JSON.stringify(draft) !== JSON.stringify(applied);
+        applied = copyState(draft);
+        if (changed) showAll = false;
+        closeFilters(); renderChips(); refresh();
+    }
+    function escapeHtml(text) { return String(text).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]); }
+    function highlightName(name, query) {
+        const text = String(name ?? '');
+        if (!query) return escapeHtml(text);
+        const regex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'gi');
+        let output = '', last = 0;
+        for (const match of text.matchAll(regex)) {
+            output += escapeHtml(text.slice(last, match.index)) + '<strong class="search-highlight">' + escapeHtml(match[0]) + '</strong>';
+            last = match.index + match[0].length;
+        }
+        return output + escapeHtml(text.slice(last));
+    }
+    function renderCard(it, query) {
+        const percent = Math.max(0, Math.min(100, Math.round(Number(it.quality)*100) || 0));
+        const energy = Math.max(0, Math.min(200, parseFloat(it.energy) || 0));
+        const scoreColor = v => v > 70 ? 'var(--green-primary)' : v > 40 ? 'var(--yellow-primary)' : '#F87F76';
+        const type = String(it.type || it.task || '').toLowerCase();
+        return Mustache.render(cardTemplate, {
+            id:it.id, name:highlightName(it.name,query), percent, dashOffset:100-percent, qualityColor:scoreColor(percent),
+            description:it.description || '', energy, hasEnergy:energy!==0, energyDashOffset:energy/2, energyColor:scoreColor(100-energy/2),
+            isDraft:!it.desc, versionText:it.desc || '', creatorText:it.creator || '', hasType:!!type, type, task:String(it.task || '').toLowerCase()
+        });
+    }
+    // Do not render cards for the landing view, even though the count endpoint
+    // currently returns a results array as well. Abort/ignore stale responses.
+    function refresh(delay = 0) {
+        clearTimeout(timer);
+        const serial = ++requestId;
+        if (request) { request.abort(); request = null; }
+        updateView();
+        $error.prop('hidden',true).empty();
+        $tbody.empty();
+        $('#resultsTable').hide();
+        $('#loading').toggle(!isLanding());
+        timer = setTimeout(() => {
+            const data = payload(), landing = isLanding();
+            request = $.ajax({url:'/transparency/cards', method:'POST', contentType:'application/json', dataType:'json', data:JSON.stringify(data),
+                success: async response => {
+                    if (serial !== requestId) return;
+                    const results = Array.isArray(response?.results) ? response.results : [];
+                    const total = Number(response?.total);
+                    const validTotal = response?.total != null && Number.isFinite(total) && total >= 0;
+                    if (!data.query && Object.keys(data).length === 1 && validTotal) databaseTotal = total;
+                    if (landing) { updateView(); $('#loading').hide(); return; }
+                    try { await templateReady; } catch { if(serial===requestId) showError('Could not load the model card template.'); return; }
+                    if (serial !== requestId) return;
+                    const fragment = results.map(it => renderCard(it,data.query)).join('');
+                    if (fragment) $tbody.html(fragment);
+                    else $tbody.append($('<tr class="no-model-results">').append($('<td>').text('No matching results')));
+                    $('#resultsTable').prop('hidden',false).show();
+                    $('#loading').hide();
+                }, error:(_xhr,status) => { if(serial===requestId && status!=='abort') showError('Could not load models. Please try again.'); }
+            });
+        },delay);
+    }
+    function showError(message) { $('#loading').hide(); $error.text(message).prop('hidden',false); }
+    const templateReady = Promise.resolve($.get('templates/index/cardRow.mustache')).then(template => {cardTemplate=template;});
+    templateReady.catch(() => {}); // landing mode does not require the card template
 
-    filters.init();
-})
+    $('#search-filter-btn').on('click', () => openFilters());
+    $chips.on('click','[data-edit-tab]',function(){openFilters(this.dataset.editTab);});
+    $chips.on('click','[data-remove]',function(){const key=this.dataset.remove; applied[key]=emptyState()[key]; showAll=false; renderChips(); refresh();});
+    $grid.on('click','[data-show-all]',()=>{applied=emptyState(); $topic.val(''); showAll=true; renderChips(); refresh();});
+    $grid.on('click','[data-category]',function(){const group=optionGroups.task[Number(this.dataset.category)]; if(!group)return; applied=emptyState(); applied.task=group.values.slice(); $topic.val(''); showAll=false; renderChips(); refresh();});
+    $topic.on('input',()=>{showAll=false; refresh(150);});
+    $modal.on('click','[data-tab]',function(){switchTab(this.dataset.tab,true);});
+    $modal.on('keydown','[role="tab"]',function(e){const i=tabs.indexOf(currentTab); const next={ArrowLeft:tabs[(i+2)%3],ArrowRight:tabs[(i+1)%3],Home:tabs[0],End:tabs[2]}[e.key]; if(next){e.preventDefault();switchTab(next,true);}});
+    $modal.on('change','[data-option], [data-group]',function(){
+        const key=this.dataset.kind; const set=new Set(draft[key]);
+        const values=this.hasAttribute('data-group') ? optionGroups[key][Number(this.dataset.group)].values : [this.dataset.option];
+        for(const value of values) this.checked ? set.add(value) : set.delete(value);
+        draft[key]=[...set];
+        const selected=new Set(draft[key]);
+        $modal.find(`.filter-dashboard[data-filter="${key}"] [data-option]`).each(function(){this.checked=selected.has(this.dataset.option);});
+        updateGroupChecks(key);
+    });
+    $modal.on('click','[data-retry]',function(){optionReady[this.dataset.retry]=false;renderOptions(this.dataset.retry);loadOptions(this.dataset.retry);});
+    $modal.on('input','#filter-info, #filter-eco',function(){updateSlider(this.id.slice(7));});
+    $modal.on('input change','#filter-parameters, #filter-parameter-unit',()=>$('#filter-parameters')[0].setCustomValidity(''));
+    $modal.on('click','.filter-done',applyFilters);
+    $modal.on('click','.filter-cancel',closeFilters);
+    $modal.on('click','#filter-clear',()=>{draft=emptyState();for(const key of ['task','type'])renderOptions(key);restoreProperties();});
+    $modal.on('click',function(e){if(e.target===this)closeFilters();});
+    // Capture Escape before any shared modal handler can alter the dialog.
+    document.addEventListener('keydown',e=>{
+        if(!$modal.hasClass('modal--active'))return;
+        if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeFilters();return;}
+        if(e.key==='Tab'){
+            const focusable=$modal.find('button,input,select,[tabindex]').filter(':visible:not(:disabled)').filter(function(){return this.tabIndex>=0;}).get();
+            if(!focusable.length)return;
+            const first=focusable[0],last=focusable[focusable.length-1];
+            if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
+            else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
+        }
+    },true);
+    renderChips(); renderCategories(); refresh();
+    for (const key of ['task','type']) loadOptions(key);
+});

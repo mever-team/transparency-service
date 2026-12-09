@@ -97,11 +97,11 @@ function renderHistoryGraph(history, currentId, container) {
 
     const btn = document.createElement('button');
     btn.className = 'compare-toggle-btn';
-    btn.textContent = 'compare: off (just open selection)';
+    btn.textContent = 'compare: off (click on version to open it)';
     $(btn).on('click', () => {
         compareMode = !compareMode;
         btn.classList.toggle('active', compareMode);
-        btn.textContent = compareMode?'compare: pending (select version to compare)':'compare: off (just open selection)'
+        btn.textContent = compareMode?'compare: click on a version to compare':'compare: off (click on version to open it)'
     });
     container.appendChild(btn);
 

@@ -13,6 +13,7 @@ body {
     --trai-ink: var(--text-primary, #20252b);
     --trai-muted: var(--text-secondary, #626b75);
     --trai-accent: var(--green-primary, #287c62);
+    --trai-info: var(--text-info, #32728b);
     --trai-danger: var(--red-primary, #c73e3e);
     --trai-line: color-mix(in srgb, var(--trai-ink) 13%, transparent);
     --trai-hover: color-mix(in srgb, var(--trai-ink) 4%, var(--trai-surface));
@@ -50,7 +51,7 @@ body {
 
 .header .header_top { width: 100%; }
 .header .header_search { flex: 0 1 400px; }
-.header .results_summary:has(#total-count:empty) { display: none; }
+.trai-index-page .header .results_summary { display: none !important; }
 
 .header #service-logo {
     flex: 0 0 auto;
@@ -60,6 +61,17 @@ body {
     margin-right: 20px;
     padding-top: 5px;
 }
+
+/* Preserve the original logo typography and colour when linking home. */
+.header #service-logo a,
+.header #service-logo a:hover,
+.header #service-logo a:visited {
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration: none;
+}
+.header #service-logo a:focus-visible { outline: 2px solid var(--trai-accent); outline-offset: 3px; }
 
 .header .header_actions {
     display: flex;
@@ -139,14 +151,6 @@ body {
 /* The original generated trigger stays in its DOM location for JS handlers. */
 .header .filters [data-search-filter-proxied] { display: none !important; }
 .header .filters.filters-empty { padding-top: 0; }
-
-#total-count {
-    margin: 0;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    cursor: default;
-}
 
 .search_section {
     flex: 1 0 auto;
@@ -780,8 +784,50 @@ body {
 }
 
 @media (max-width: 900px) {
-    .header .header_top { flex-wrap: wrap; }
-    .header .header_search { order: 1; flex: 1 0 100%; }
+    /* Keep branding and actions together; search occupies the second row. */
+    .header .header_top {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content);
+        grid-template-areas: "brand actions" "search search";
+        align-items: center;
+        gap: 8px;
+    }
+    .header #service-logo {
+        grid-area: brand;
+        justify-self: start;
+        margin: 0;
+        padding-top: 0;
+        text-align: left;
+    }
+    .header .header_actions {
+        grid-area: actions;
+        flex-wrap: nowrap;
+        min-width: 0;
+        margin-left: 0;
+        justify-content: flex-end;
+    }
+    .header .header_search {
+        grid-area: search;
+        width: 100%;
+        min-width: 0;
+    }
+    /* Only About becomes icon-only. Keep its label accessible. */
+    .header #whats-this {
+        position: relative;
+        flex: 0 0 auto;
+        width: 32px;
+        padding: 6px;
+    }
+    .header #whats-this > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
     .modal__dialog { width: 95%; }
     .modal-card img { width: 46px; margin-right: 12px; }
     .modal-card h2 { font-size: 19px; }
@@ -792,10 +838,29 @@ body {
 }
 
 @media (max-width: 600px) {
-    .header .header_top { gap: 6px; }
-    .header #service-logo { margin-right: 0; }
+    .header .header_top {
+        gap: 6px;
+        grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr);
+    }
+    .header #service-logo {
+        margin-right: 0;
+        white-space: normal;
+    }
     .header .header_actions { gap: 3px; }
-    .header .header_actions > .button { padding: 6px 7px; font-size: 12px; }
+    .header .header_actions > .button {
+        box-sizing: border-box;
+        flex: 0 1 auto;
+        min-width: 0;
+        padding: 5px 6px;
+        gap: 3px;
+        /* Keep all other labels visible, even with long account names. */
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: center;
+    }
+    .header .header_actions > .button > span { min-width: 0; }
+    .header .header_actions > .button > i { flex: 0 0 auto; }
+    .header #whats-this { flex: 0 0 30px; width: 30px; }
     #topic, #login input[type="text"], #login input[type="password"],
     #login input[type="email"] { font-size: 16px; }
     .search_section { margin-top: 8px; padding-bottom: 20px; }
@@ -813,6 +878,13 @@ body {
     .filter { min-height: 36px; }
 }
 
+@media (max-width: 380px) {
+    .header .header_top { column-gap: 4px; }
+    .header .header_actions { gap: 2px; }
+    .header .header_actions > .button { padding: 5px 4px; }
+    .header #whats-this { flex-basis: 26px; width: 26px; }
+}
+
 @media (max-width: 559px) {
     #resultsTable tbody { grid-template-columns: minmax(0, 1fr); }
     #resultsTable { --trai-card-height: 235px; }
@@ -827,4 +899,254 @@ body {
         transition: none !important;
     }
     .modal__content { transform: none; }
+}
+
+/* 11 — Repository landing / browse mode --------------------------------- */
+.trai-index-page [hidden] { display: none !important; }
+.trai-index-page[data-index-view="landing"] #resultsTable { display: none !important; }
+#model-browse { padding: clamp(24px, 5vw, 56px) 0 32px; }
+#model-browse-intro { color: var(--trai-muted); font-size: 15px; line-height: 1.65; margin: 0 0 24px; }
+.model-category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+.model-category {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    width: 100%;
+    min-height: 84px;
+    padding: 16px;
+    margin: 0;
+    border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius);
+    background: var(--trai-surface);
+    color: var(--trai-ink);
+    box-shadow: none;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 550;
+    text-align: left;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background var(--trai-speed), border-color var(--trai-speed);
+}
+.model-category > i:first-child { width: 24px; flex: 0 0 24px; text-align: center; color: var(--trai-info); font-size: 21px; }
+.model-category > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.model-category .category-arrow { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--trai-muted); }
+.model-category:hover { background: var(--trai-hover); border-color: var(--trai-muted); color: var(--trai-ink); }
+#category-status, #search-error { color: var(--trai-muted); font-size: 13px; margin: 12px 0 0; }
+#category-status:empty { display: none; }
+#search-error { color: var(--trai-danger); }
+#resultsTable .no-model-results { grid-column: 1 / -1; }
+#resultsTable .no-model-results td { padding: 30px 12px; text-align: center; color: var(--trai-muted); }
+.search-highlight { color: var(--text-info, var(--trai-accent)); font-weight: 650; }
+
+/* 12 — Instant filter dialog and tabbed properties ---------------------- */
+#filters, #filters .modal__content { transition: none !important; animation: none !important; transform: none !important; }
+#filters .modal__content { padding: 24px; }
+#filters .modal__content h1 { margin: 0 40px 16px 0; }
+#filters .modal-close.filter-cancel {
+    display: grid; place-items: center; width: 32px; height: 32px;
+    min-height: 0; padding: 0; margin: 12px; font-size: 16px;
+}
+#filters .filter-tabs {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px; padding: 4px; border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius); background: var(--trai-hover);
+    margin: 0 0 16px;
+}
+#filters .filter-tabs button {
+    font: inherit; font-size: 14px; font-weight: 550; line-height: 1.4;
+    min-width: 0; min-height: 36px; margin: 0; padding: 6px;
+    border: 1px solid transparent; border-radius: var(--trai-radius-sm);
+    background: transparent; color: var(--trai-muted); cursor: pointer;
+}
+#filters .filter-tabs button[aria-selected="true"] {
+    background: var(--trai-surface); border-color: var(--trai-line); color: var(--trai-ink);
+}
+#filters .filter-tab-panels { height: min(390px, 43dvh); min-height: 160px; overflow-y: auto; overscroll-behavior: contain; }
+#filters .filter-tab-panels section { padding: 0 6px 6px 0; margin: 0; }
+#filters .filter-dashboard { overflow: visible; }
+#filters .filter-option-group + .filter-option-group { margin-top: 8px; border-top: 1px solid var(--trai-line); padding-top: 8px; }
+#filters .filter-option, #filters .filter-optgroup { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--trai-ink); }
+#filters .filter-option input, #filters .filter-optgroup input { margin: 0; flex: 0 0 15px; width: 15px; height: 15px; accent-color: var(--trai-accent); }
+#filters .filter-optgroup { padding: 7px 8px; }
+#filters .filter-option { padding: 6px 8px 6px 24px; }
+#filters .filter-option:has(input:checked), #filters .filter-optgroup:has(input:checked) { color: var(--trai-accent); }
+#filters .filter-property { padding: 8px 2px 16px; }
+#filters .filter-property + .filter-property { border-top: 1px solid var(--trai-line); padding-top: 16px; }
+#filters .filter-property > label { display: flex; justify-content: space-between; gap: 10px; color: var(--trai-ink); font-size: 14px; font-weight: 600; }
+#filters .filter-property output { color: var(--trai-accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#filters .filter-property p { margin: 4px 0 12px; color: var(--trai-muted); font-size: 12px; line-height: 1.5; }
+/* Use the active theme's colors on both browser engines. The range element
+   has a generous hit area, while its visible track is kept thin. */
+#filters .info-input {
+    --range-fill: 0%; --range-track: color-mix(in srgb, var(--trai-ink) 18%, var(--trai-surface));
+    display: block; width: 100%; height: 24px; margin: 0; padding: 0;
+    border: 0; background: transparent; box-shadow: none; opacity: 1;
+    -webkit-appearance: none; appearance: none; accent-color: var(--trai-accent);
+}
+#filters .info-input::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(to right, var(--trai-accent) 0%, var(--trai-accent) var(--range-fill), var(--range-track) var(--range-fill), var(--range-track) 100%); }
+#filters .info-input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; background: var(--trai-accent); border: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--trai-surface); }
+#filters .info-input::-moz-range-track { height: 6px; border-radius: 6px; background: var(--range-track); }
+#filters .info-input::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--trai-accent); }
+#filters .info-input::-moz-range-thumb { width: 16px; height: 16px; background: var(--trai-accent); border: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--trai-surface); }
+#filters .filter-range-labels { display: flex; justify-content: space-between; color: var(--trai-muted); font-size: 11px; }
+#filters .filter-parameter-inputs { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+#filters .filter-parameter-inputs input, #filters .filter-parameter-inputs select {
+    box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; margin: 0; padding: 7px 10px;
+    border: 1px solid var(--trai-line); border-radius: var(--trai-radius-sm); background: var(--trai-surface); color: var(--trai-ink); font: inherit; font-size: 14px; box-shadow: none;
+}
+#filters .filter-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--trai-line); padding-top: 12px; }
+#filters .filter-dialog-actions > div { display: flex; gap: 8px; margin-left: auto; }
+#filters .filter-dialog-actions .filter-done, #filters .filter-dialog-actions .filter-cancel { margin: 0; }
+#filter-clear, #filters .filter-retry { background: transparent; color: var(--trai-muted); font: inherit; font-size: 13px; padding: 8px 0; margin: 0; border: 0; cursor: pointer; }
+#filter-clear:hover, #filters .filter-retry:hover { color: var(--trai-ink); text-decoration: underline; }
+.header .filters.filters-empty { display: none; }
+.header .filters .active-filter { padding: 0 4px 0 0; overflow: hidden; }
+.filter-chip-edit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 6px 8px; border: 0; background: transparent; color: var(--trai-ink); font: inherit; text-align: left; cursor: pointer; }
+.filter-chip-edit span { overflow-wrap: anywhere; }
+.filter-chip-edit i { color: var(--trai-muted); }
+.header .filters .remove-filter { margin: 0; padding: 0; border: 0; }
+.model-category:focus-visible, #filters button:focus-visible, #filters input:focus-visible, #filters select:focus-visible, .filter-chip-edit:focus-visible { outline: 2px solid var(--trai-accent); outline-offset: 2px; }
+@media (max-width: 720px) {
+    .model-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .model-category { min-height: 72px; padding: 12px; gap: 8px; }
+}
+@media (max-width: 420px) {
+    .model-category-grid { grid-template-columns: minmax(0, 1fr); }
+    #filters .modal__content { padding: 16px; }
+    #filters .filter-tab-panels { height: min(390px, 48dvh); }
+    #filters .filter-dialog-actions .filter-done, #filters .filter-dialog-actions .filter-cancel { padding: 8px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .model-category { transition: none; } }
+
+/* 12 — White text fields and model-card dialog buttons ------------------ */
+.trai-index-page {
+    --trai-input-surface: #fff;
+    --trai-input-ink: #20252b;
+    --trai-input-muted: #626b75;
+    --trai-input-line: #d3d8dc;
+}
+
+/* Keep text-entry surfaces white in both themes, including on focus.
+   Range sliders, checkboxes and radio controls retain their theme styling. */
+.trai-index-page :is(input:not([type]), input[type="text"], input[type="search"],
+    input[type="password"], input[type="email"], input[type="number"],
+    input[type="url"], input[type="tel"], textarea, select),
+.trai-index-page #topic,
+.trai-index-page #login input,
+.trai-index-page #filters .filter-parameter-inputs :is(input, select) {
+    color-scheme: light;
+    background-color: var(--trai-input-surface) !important;
+    color: var(--trai-input-ink) !important;
+    caret-color: var(--trai-input-ink);
+    border-color: var(--trai-input-line);
+}
+.trai-index-page :is(input, textarea)::placeholder {
+    color: var(--trai-input-muted) !important;
+    opacity: 1;
+}
+.trai-index-page #topic:focus,
+.trai-index-page #login input:focus,
+.trai-index-page #filters .filter-parameter-inputs :is(input, select):focus {
+    border-color: var(--trai-accent);
+}
+.trai-index-page input:-webkit-autofill {
+    -webkit-text-fill-color: var(--trai-input-ink) !important;
+    box-shadow: 0 0 0 1000px var(--trai-input-surface) inset !important;
+}
+.trai-index-page input:-webkit-autofill:focus {
+    box-shadow: 0 0 0 1000px var(--trai-input-surface) inset,
+                0 0 0 3px color-mix(in srgb, var(--trai-accent) 15%, transparent) !important;
+}
+.trai-index-page .search_icon,
+.trai-index-page #search-filter-btn { color: var(--trai-input-muted); }
+.trai-index-page #search-filter-btn { border-left-color: var(--trai-input-line); }
+.trai-index-page #search-filter-btn:hover:not(:disabled) {
+    background: #f3f5f6;
+    color: var(--trai-input-ink);
+}
+
+/* Match card.css dialog actions; do not restyle header buttons, tabs,
+   checkboxes, close icons, or other controls. */
+.trai-index-page #login .buttons,
+.trai-index-page #index_message .buttons { justify-content: flex-end; gap: 8px; }
+.trai-index-page #login .buttons button,
+.trai-index-page #index_message .buttons button,
+.trai-index-page #filters .filter-dialog-actions button,
+.trai-index-page #filters .filter-retry {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto !important;
+    min-height: 36px;
+    margin: 0 !important;
+    padding: 8px 14px;
+    border: 1px solid var(--trai-line) !important;
+    border-radius: var(--trai-radius-sm);
+    background: var(--trai-surface) !important;
+    color: var(--trai-ink) !important;
+    box-shadow: none;
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--trai-speed), border-color var(--trai-speed);
+}
+.trai-index-page #login .buttons #login-confirm-btn,
+.trai-index-page #index_message .buttons #index_message_close,
+.trai-index-page #filters .filter-dialog-actions .filter-done {
+    color: var(--trai-accent) !important;
+    border-color: var(--trai-accent) !important;
+}
+.trai-index-page #login .buttons button:hover:not(:disabled),
+.trai-index-page #index_message .buttons button:hover:not(:disabled),
+.trai-index-page #filters .filter-dialog-actions button:hover:not(:disabled),
+.trai-index-page #filters .filter-retry:hover:not(:disabled) {
+    background: var(--trai-hover) !important;
+    filter: none;
+    text-decoration: none;
+}
+.trai-index-page #login .buttons button:disabled,
+.trai-index-page #index_message .buttons button:disabled,
+.trai-index-page #filters .filter-dialog-actions button:disabled { opacity: .5; cursor: default; }
+
+/* 13 — Login actions: exact model-card dialog button geometry and colours.
+   Strong, narrowly scoped selectors protect against shared button rules. */
+.trai-index-page #login .popup_content .buttons {
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: flex-end; gap: 8px;
+}
+.trai-index-page #login .popup_content .buttons :is(#login-confirm-btn, #cancel-login-btn) {
+    box-sizing: border-box;
+    display: inline-flex !important;
+    align-items: center; justify-content: center;
+    float: none !important;
+    width: auto !important; height: auto !important; min-height: 36px !important;
+    margin: 0 !important; padding: 8px 14px !important;
+    border: 1px solid var(--trai-line) !important;
+    border-radius: var(--trai-radius-sm) !important;
+    background: var(--trai-surface) !important;
+    color: var(--trai-ink) !important;
+    box-shadow: none !important;
+    font-size: 14px !important; font-weight: 550 !important;
+    line-height: 1.4 !important; letter-spacing: normal; text-transform: none;
+}
+.trai-index-page #login .popup_content .buttons #login-confirm-btn {
+    color: var(--trai-accent) !important;
+    border-color: var(--trai-accent) !important;
+}
+.trai-index-page #login .popup_content .buttons :is(#login-confirm-btn, #cancel-login-btn):hover:not(:disabled) {
+    background: var(--trai-hover) !important;
+    filter: none; text-decoration: none;
+}
+.trai-index-page #login .popup_content .buttons :is(#login-confirm-btn, #cancel-login-btn):focus-visible {
+    outline: 2px solid var(--trai-accent); outline-offset: 2px;
 }

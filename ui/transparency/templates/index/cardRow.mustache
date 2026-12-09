@@ -58,18 +58,20 @@
                     <span class="model-draft">DRAFT (no version)</span>
                     {{/isDraft}}
 
+
+
                     <dl class="model-metadata">
-                        <dt>Version</dt>
+                        <dt><i class="fa-solid fa-code-branch fa-fw" aria-hidden="true"></i> Version</dt>
                         <dd>{{versionText}}</dd>
 
-                        <dt>Uploader</dt>
+                        <dt><i class="fa-solid fa-user fa-fw" aria-hidden="true"></i> Upload</dt>
                         <dd>{{creatorText}}</dd>
 
                         {{#hasType}}
-                        <dt>Type</dt>
+                        <dt><i class="fa-solid fa-diagram-project fa-fw" aria-hidden="true"></i> Type</dt>
                         <dd>{{type}}</dd>
 
-                        <dt>Task</dt>
+                        <dt><i class="fa-solid fa-bullseye fa-fw" aria-hidden="true"></i> Task</dt>
                         <dd>{{task}}</dd>
                         {{/hasType}}
                     </dl>
