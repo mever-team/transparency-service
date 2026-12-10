@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>TrAI Handbook</title>
+    <title>User Handbook</title>
     <meta charset="utf-8">
     <meta name="description" content="Transparency services for AI models">
     <meta name="robots" content="index, follow"/>
@@ -17,137 +17,172 @@
 
 
 </head>
-    <body>
+    <body class="trai-handbook-page">
         <script src="js/themes.js"></script>
 
         <section class="header">
             <div class="row bigWidth">
                 <div class="small-12 medium-12 large-12 columns">
                     <div class="header_wrapper">
-                        <div id="service-logo"><a href="index.html" class="title success">Transparent AI</a></div>
+                        <div id="service-logo"><a href="index.html" class="title success">Transparent AI</a> - User Handbook</div>
                     </div>
                 </div>
             </div>
         </section>
 
+        <div class="handbook-header-space" aria-hidden="true"></div>
+
         <section class="handbook_section row bigWidth">
-            <div class="handbook_menu" id="handbookMenu">
-                <span class="hide-menu-btn" id="hideMenuBtn">◂</span>
-                <div>
-                    <button class="menu_item1 active" id="introductionMenu" onclick="handbookGoTo('introduction')">Introduction</button>
-                    <button class="menu_item2" id="the-serviceMenu" onclick="handbookGoTo('the-service')">Our&nbsp;service</button>
-                    <button class="menu_item2" id="model-cardsMenu" onclick="handbookGoTo('model-cards')">Model&nbsp;cards</button>
-                    <button class="menu_item1" id="basicsMenu" onclick="handbookGoTo('basics')">Basics</button>
-                    <button class="menu_item2" id="metricsMenu" onclick="handbookGoTo('metrics')">Metrics</button>
-                    <button class="menu_item2" id="fairnessMenu" onclick="handbookGoTo('fairness')">Fairness</button>
-                    <button class="menu_item2" id="oversightMenu" onclick="handbookGoTo('oversight')">Oversight</button>
-                    <button class="menu_item1" id="workflowMenu" onclick="handbookGoTo('workflow')">Workflow</button>
-                    <button class="menu_item2" id="readersMenu" onclick="handbookGoTo('readers')">Readers</button>
-                    <button class="menu_item2" id="creatorsMenu" onclick="handbookGoTo('creators')">Creators</button>
-                    <button class="menu_item1" id="functionalitiesMenu" onclick="handbookGoTo('functionalities')">Functionalities</button>
-                    <button class="menu_item2" id="importMenu" onclick="handbookGoTo('import')">Import</button>
-                    <button class="menu_item2" id="refineMenu" onclick="handbookGoTo('refine')">Refine</button>
-                    <button class="menu_item2" id="ai_chatMenu" onclick="handbookGoTo('ai_chat')">AI-Chat</button>
-                    <button class="menu_item2" id="cloneMenu" onclick="handbookGoTo('clone')">Clone</button>
-                    <button class="menu_item2" id="shareMenu" onclick="handbookGoTo('share')">Share</button>
-                </div>
-            </div>
+            <div class="small-12 medium-12 large-12 columns">
+                <div class="handbook-layout">
+                    <nav class="handbook_menu" id="handbookMenu" aria-label="Handbook navigation">
+                        <div id="handbookMenuItems">
+                            <div class="handbook-menu-group">
+                                <button type="button" class="menu_item1 active" id="faqMenu" onclick="handbookGoTo('faq')" aria-current="location">FAQ</button>
+                            </div>
+                            <div class="handbook-menu-group">
+                                <button type="button" class="menu_item1" id="introductionMenu" onclick="handbookGoTo('introduction')" aria-expanded="false" aria-controls="introductionSubmenu"><span>Introduction</span><span class="handbook-menu-chevron" aria-hidden="true"></span></button>
+                                <div class="handbook-submenu" id="introductionSubmenu" hidden>
+                                    <button type="button" class="menu_item2" id="the-serviceMenu" onclick="handbookGoTo('the-service')">Our&nbsp;service</button>
+                                    <button type="button" class="menu_item2" id="model-cardsMenu" onclick="handbookGoTo('model-cards')">Model&nbsp;cards</button>
+                                </div>
+                            </div>
+                            <div class="handbook-menu-group">
+                                <button type="button" class="menu_item1" id="basicsMenu" onclick="handbookGoTo('basics')" aria-expanded="false" aria-controls="basicsSubmenu"><span>Technical Concepts</span><span class="handbook-menu-chevron" aria-hidden="true"></span></button>
+                                <div class="handbook-submenu" id="basicsSubmenu" hidden>
+                                    <button type="button" class="menu_item2" id="metricsMenu" onclick="handbookGoTo('metrics')">Metrics</button>
+                                    <button type="button" class="menu_item2" id="fairnessMenu" onclick="handbookGoTo('fairness')">Fairness</button>
+                                    <button type="button" class="menu_item2" id="oversightMenu" onclick="handbookGoTo('oversight')">Oversight</button>
+                                </div>
+                            </div>
+                            <div class="handbook-menu-group">
+                                <button type="button" class="menu_item1" id="workflowMenu" onclick="handbookGoTo('workflow')" aria-expanded="false" aria-controls="workflowSubmenu"><span>Workflow</span><span class="handbook-menu-chevron" aria-hidden="true"></span></button>
+                                <div class="handbook-submenu" id="workflowSubmenu" hidden>
+                                    <button type="button" class="menu_item2" id="readersMenu" onclick="handbookGoTo('readers')">Readers</button>
+                                    <button type="button" class="menu_item2" id="creatorsMenu" onclick="handbookGoTo('creators')">Creators</button>
+                                </div>
+                            </div>
+                            <div class="handbook-menu-group">
+                                <button type="button" class="menu_item1" id="functionalitiesMenu" onclick="handbookGoTo('functionalities')" aria-expanded="false" aria-controls="functionalitiesSubmenu"><span>Functionalities</span><span class="handbook-menu-chevron" aria-hidden="true"></span></button>
+                                <div class="handbook-submenu" id="functionalitiesSubmenu" hidden>
+                                    <button type="button" class="menu_item2" id="importMenu" onclick="handbookGoTo('import')">Import</button>
+                                    <button type="button" class="menu_item2" id="refineMenu" onclick="handbookGoTo('refine')">Refine</button>
+                                    <button type="button" class="menu_item2" id="ai_chatMenu" onclick="handbookGoTo('ai_chat')">AI-Chat</button>
+                                    <button type="button" class="menu_item2" id="cloneMenu" onclick="handbookGoTo('clone')">Clone</button>
+                                    <button type="button" class="menu_item2" id="shareMenu" onclick="handbookGoTo('share')">Share</button>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
 
             <div class="handbook_body" id="handbookBody">
-                    <hr>
-                    <h1>Handbook</h1>
-                    <hr>
-
-                <h4>FAQ:</h4>
+                <h2 id="faq">Frequently Asked Questions</h2>
                 <div class="faq-card">
                     <div class="faq-question">
                         What is TrAI?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        TrAI is a transparency service for AI model cards. It helps users create, manage, explore, and understand information about AI models and their use.
+                    <div class="faq-answer">
+                        This is a transparency service for AI model cards. It helps the public create, manage, explore, and understand information about those models and their use.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
                         What is a model card?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        A model card is a document that provides important information about an AI model, including its intended use, training, performance, limitations, risks, and other relevant information.
+                    <div class="faq-answer">
+                        A model card is a document that provides important information about an AI model. It includes its intended use, training, performance, limitations, risks, and other relevant information.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
-                        Who is TrAI for?
+                        Who is this service for?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        TrAI is designed for both model card creators and people who need to understand or work with information about AI models, including researchers, engineers, data scientists, journalists, and other professionals without specialised AI expertise.
+                    <div class="faq-answer">
+                        Model card creators, technical users, and non-technical people that need to understand AI models that they work with or investigate. It can be used by researchers, engineers, data scientists, journalists, and other professionals regardless of AI expertise level.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
-                        Why should I use a model card?
+                        Why should I use this service?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        Model cards provide information that can help users understand an AI model's capabilities, intended uses, limitations, risks, and performance before using or deploying it.
+                    <div class="faq-answer">
+                        Model cards bring transparency to the AI systems they describe. This service differs from similar
+                        databases in that it brings structure to cards (following European principles of transparency
+                        and trustworthiness), quantifies a level of information completeness, and provides additional
+                        AI features for interacting with the cards. These features include a factual chat with the card's contents.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
                         Can I create my own model card?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        Yes. TrAI allows users to create and manage model cards using its structured model card format.
+                    <div class="faq-answer">
+                        Yes. Login as a creator to create and manage your model cards using our structured format.
+                        You can also clone or report the cards of others, or generate and upload cards in
+                        bulk programmatically. See how in our
+                        <a href="https://github.com/mever-team/transparency-service" target="_blank">GitHub repository</a>.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
                         What are the Import and Refine operations?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        The Import and Refine operations are AI-powered actions. Import uses external information to complete parts of a model card, while Refine rewrites model card content to create a simpler version that is easier for non-AI experts to understand.
+                    <div class="faq-answer">
+                        These are AI-powered actions. Import uses external information to complete parts of a model card
+                        by copying information to relevant fields. This operation is deterministic.
+                        Refine creates a copy with new content that is generated with a large language model
+                        to be a simpler version that is easier for non-experts to parse.
                     </div>
-                    <span class="faq-arrow">▼</span>
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
-                        Can I use the output of the Import and Refine operations without verifying it?
+                        Can I use the output of the Import and Refine operations without verification?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        No. Like all AI systems, the Import and Refine operations can produce incorrect results. Users should always verify their output before publishing a model card.
+                    <div class="faq-answer">
+                        No. Like all AI systems, operations can produce incorrect results.
+                        The outcome of Import only runs the risk of misplacing information or retain
+                        bad formatting, but does not alter the original import text.<br><br>
+                        On the other hand, language models are known to hallucinate and thus
+                        the output of Refine needs checking. For this reason, its version is stripped
+                        away, so that users can make its output public only intensionally,
+                        indicating their approval. You can still refine cards for your own usage only.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
                         Can I see previous versions of a model card?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        Yes. TrAI keeps a version history, allowing you to review previous versions and compare changes with the current version.
+                    <div class="faq-answer">
+                        Yes. We keeps a history of card clones and refinement,
+                        allowing you to review related versions and compare changes between them.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
                         Can I export a model card?
                     </div>
-                    <div class="faq-answer" style="display: none;">
+                    <div class="faq-answer">
                         Yes. Model cards can be exported in human- or machine-readable format for further use or publication.
                     </div>
-                    <span class="faq-arrow">▼</span>
                 </div>
                 <div class="faq-card">
                     <div class="faq-question">
                         Can I trust the information in a model card without checking it?
                     </div>
-                    <div class="faq-answer" style="display: none;">
-                        No. A model card is intended to provide useful transparency information, but users should evaluate the information and consider the original sources before making important decisions.
+                    <div class="faq-answer">
+                        No. A model card is intended to provide useful transparency information,
+                        but users should evaluate the information and consider the original sources before
+                        making important decisions. TrAI bears no responsibility for missing or erroneous
+                        information; that falls solely on model card creators.
                     </div>
-                    <span class="faq-arrow">▼</span>
+
                 </div>
 
 
@@ -175,9 +210,9 @@
                     </p>
                 <h3 id="model-cards">Model cards</h3>
                     <p>
-                        Model cards were first introduced by a Google research <a href="https://arxiv.org/abs/1810.03993" target="_blank">paper</a> in 2018 with the intention to clarify the 
-                        intended use, minimize unintended use, report performance, and in general provide a transparency report for ML 
-                        and AI models.
+                        Model cards were first introduced by a Google research <a href="https://arxiv.org/abs/1810.03993" target="_blank">paper</a> in 2018 with the intention to clarify the
+                        intended use, minimize unintended use, report performance, and in general provide a transparency report for
+                        machine learning and AI models.
                     </p>
                     <p>
                     In this service we provide a standardized model card format derived from our research and collaboration
@@ -195,9 +230,9 @@
                     (e.g. ISO25, IEEE26), and whether the dataset is up to date, of high quality, and representative
                     of the intended deployment environment.</p>
                     <p><i>4. Evaluation</i><br>
-                    Contain information about the data used for evaluation, including a link or description of the 
-                    dataset, the motivation for its selection, reliance on standards (e.g. ISO25, IEEE26), 
-                    and whether it is up to date, of high quality, and representative of the intended 
+                    Contain information about the data used for evaluation, including a link or description of the
+                    dataset, the motivation for its selection, reliance on standards (e.g. ISO25, IEEE26),
+                    and whether it is up to date, of high quality, and representative of the intended
                     deployment environment.</p>
                     <p><i>5. Performance</i><br>
                     Consists of the performance metrics, decision thresholds, approaches to uncertainty
@@ -207,132 +242,134 @@
                     Includes all information regarding ethical aspects, safety concerns and caveats
                     in order to raises awareness about bad use and ethical risks.
                     </p>
-                    <table class="handbook-table">
-                        <thead>
-                            <tr>
-                            <th>Model Card Fields</th>
-                            <th>Content</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Overview</td>
-                                <td>
-                                    <ul>
-                                        <li>Basic Information
-                                            <ul>
-                                                <li>Model Name</li>
-                                                <li>Description</li>
-                                                <li>Person or organization developing model</li>
-                                                <li>Date of model development</li>
-                                                <li>Model type</li>
-                                                <li>Paper or other resources for more information</li>
-                                                <li>Citation details</li>
-                                                <li>License and IP</li>
-                                                <li>Feedback on the model (e.g. email contact)</li>
-                                            </ul>
-                                        </li>
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Use</td>
-                                <td>
-                                    <ul>
-                                        <li>Intended Use
-                                            <ul>
-                                                <li>Primary intended uses and purpose</li>
-                                                <li>Oversight level (self-learning/autonomous or human-in-the-loop, human-on-the-loop, or human-in-command)</li>
-                                                <li>Primary intended users</li>
-                                                <li>Out-of-scope use cases</li>
-                                            </ul>
-                                        </li>
-                                        <li>Usage Information
-                                            <ul>
-                                                <li>Software requirements</li>
-                                                <li>Hardware requirements (Training and Inference)</li>
-                                                <li>Technical usage instructions (e.g. a code snippet illustration)</li>
-                                                <li>Inputs and outputs</li>
-                                                <li>Factors that influence performance (e.g. demographics, environmental conditions, technical attributes etc.)</li>
-                                            </ul>
-                                        </li>
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                            <td>Training</td>
-                            <td>
-                                <ul>
-                                    <li>Training set details
-                                        <ul>
-                                            <li>Datasets</li>
-                                            <li>Motivation (Why were these datasets chosen?)</li>
-                                            <li>Data pre-processing (e.g. tokenization, image cropping etc.)</li>
-                                            <li>Reliance on standards (e.g. ISO25, IEEE26)</li>
-                                            <li>Data update (Is the dataset updated of high quality and representative of the environment the system will be deployed)</li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                            </td>
-                            </tr>
-                            <tr>
-                            <td>Evaluation</td>
-                            <td>
-                                <ul>
-                                    <li>Evaluation  set details
-                                        <ul>
-                                            <li>Datasets</li>
-                                            <li>Motivation (Why were these datasets chosen?)</li>
-                                            <li>Data pre-processing (e.g. tokenization, image cropping etc.)</li>
-                                            <li>Reliance on standards (e.g. ISO25, IEEE26)</li>
-                                            <li>Data update (Is the dataset updated of high quality and representative of the environment the system will be deployed)</li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                            </td>
-                            </tr>
-                            <tr>
-                            <td>Performance</td>
-                            <td>
-                                <ul>
-                                    <li>Metrics
-                                        <ul>
-                                            <li>Model performance measures (e.g. Accuracy, F1 score etc.)</li>
-                                            <li>Decision thresholds</li>
-                                            <li>Approaches to uncertainty and variability (e.g. standard deviation, variance etc.)</li>
-                                        </ul>
-                                    </li>
-                                    <li>Analysis
-                                        <ul><li>Disaggregated results and fairness</li></ul>
-                                    </li>
-                                </ul>
-                            </td>
-                            </tr>
-                            <tr>
-                            <td>Safety</td>
-                            <td>
-                                <ul>
-                                    <li>Safety concerns and ethical aspects
-                                        <ul>
-                                            <li>Ethical Risks</li>
-                                            <li>Model Fairness</li>
-                                            <li>Security (e.g. certifications or security standards)</li>
-                                            <li>Caveats (any additional concerns)</li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                            </td>
-                            </tr>
-                        </tbody>
-                    </table>
+<!--                    <table class="handbook-table">-->
+<!--                        <thead>-->
+<!--                            <tr>-->
+<!--                            <th>Model Card Fields</th>-->
+<!--                            <th>Content</th>-->
+<!--                            </tr>-->
+<!--                        </thead>-->
+<!--                        <tbody>-->
+<!--                            <tr>-->
+<!--                                <td>Overview</td>-->
+<!--                                <td>-->
+<!--                                    <ul>-->
+<!--                                        <li>Basic Information-->
+<!--                                            <ul>-->
+<!--                                                <li>Model Name</li>-->
+<!--                                                <li>Description</li>-->
+<!--                                                <li>Person or organization developing model</li>-->
+<!--                                                <li>Date of model development</li>-->
+<!--                                                <li>Model type</li>-->
+<!--                                                <li>Paper or other resources for more information</li>-->
+<!--                                                <li>Citation details</li>-->
+<!--                                                <li>License and IP</li>-->
+<!--                                                <li>Feedback on the model (e.g. email contact)</li>-->
+<!--                                            </ul>-->
+<!--                                        </li>-->
+<!--                                    </ul>-->
+<!--                                </td>-->
+<!--                            </tr>-->
+<!--                            <tr>-->
+<!--                                <td>Use</td>-->
+<!--                                <td>-->
+<!--                                    <ul>-->
+<!--                                        <li>Intended Use-->
+<!--                                            <ul>-->
+<!--                                                <li>Primary intended uses and purpose</li>-->
+<!--                                                <li>Oversight level (self-learning/autonomous or human-in-the-loop, human-on-the-loop, or human-in-command)</li>-->
+<!--                                                <li>Primary intended users</li>-->
+<!--                                                <li>Out-of-scope use cases</li>-->
+<!--                                            </ul>-->
+<!--                                        </li>-->
+<!--                                        <li>Usage Information-->
+<!--                                            <ul>-->
+<!--                                                <li>Software requirements</li>-->
+<!--                                                <li>Hardware requirements (Training and Inference)</li>-->
+<!--                                                <li>Technical usage instructions (e.g. a code snippet illustration)</li>-->
+<!--                                                <li>Inputs and outputs</li>-->
+<!--                                                <li>Factors that influence performance (e.g. demographics, environmental conditions, technical attributes etc.)</li>-->
+<!--                                            </ul>-->
+<!--                                        </li>-->
+<!--                                    </ul>-->
+<!--                                </td>-->
+<!--                            </tr>-->
+<!--                            <tr>-->
+<!--                            <td>Training</td>-->
+<!--                            <td>-->
+<!--                                <ul>-->
+<!--                                    <li>Training set details-->
+<!--                                        <ul>-->
+<!--                                            <li>Datasets</li>-->
+<!--                                            <li>Motivation (Why were these datasets chosen?)</li>-->
+<!--                                            <li>Data pre-processing (e.g. tokenization, image cropping etc.)</li>-->
+<!--                                            <li>Reliance on standards (e.g. ISO25, IEEE26)</li>-->
+<!--                                            <li>Data update (Is the dataset updated of high quality and representative of the environment the system will be deployed)</li>-->
+<!--                                        </ul>-->
+<!--                                    </li>-->
+<!--                                </ul>-->
+<!--                            </td>-->
+<!--                            </tr>-->
+<!--                            <tr>-->
+<!--                            <td>Evaluation</td>-->
+<!--                            <td>-->
+<!--                                <ul>-->
+<!--                                    <li>Evaluation  set details-->
+<!--                                        <ul>-->
+<!--                                            <li>Datasets</li>-->
+<!--                                            <li>Motivation (Why were these datasets chosen?)</li>-->
+<!--                                            <li>Data pre-processing (e.g. tokenization, image cropping etc.)</li>-->
+<!--                                            <li>Reliance on standards (e.g. ISO25, IEEE26)</li>-->
+<!--                                            <li>Data update (Is the dataset updated of high quality and representative of the environment the system will be deployed)</li>-->
+<!--                                        </ul>-->
+<!--                                    </li>-->
+<!--                                </ul>-->
+<!--                            </td>-->
+<!--                            </tr>-->
+<!--                            <tr>-->
+<!--                            <td>Performance</td>-->
+<!--                            <td>-->
+<!--                                <ul>-->
+<!--                                    <li>Metrics-->
+<!--                                        <ul>-->
+<!--                                            <li>Model performance measures (e.g. Accuracy, F1 score etc.)</li>-->
+<!--                                            <li>Decision thresholds</li>-->
+<!--                                            <li>Approaches to uncertainty and variability (e.g. standard deviation, variance etc.)</li>-->
+<!--                                        </ul>-->
+<!--                                    </li>-->
+<!--                                    <li>Analysis-->
+<!--                                        <ul><li>Disaggregated results and fairness</li></ul>-->
+<!--                                    </li>-->
+<!--                                </ul>-->
+<!--                            </td>-->
+<!--                            </tr>-->
+<!--                            <tr>-->
+<!--                            <td>Safety</td>-->
+<!--                            <td>-->
+<!--                                <ul>-->
+<!--                                    <li>Safety concerns and ethical aspects-->
+<!--                                        <ul>-->
+<!--                                            <li>Ethical Risks</li>-->
+<!--                                            <li>Model Fairness</li>-->
+<!--                                            <li>Security (e.g. certifications or security standards)</li>-->
+<!--                                            <li>Caveats (any additional concerns)</li>-->
+<!--                                        </ul>-->
+<!--                                    </li>-->
+<!--                                </ul>-->
+<!--                            </td>-->
+<!--                            </tr>-->
+<!--                        </tbody>-->
+<!--                    </table>-->
 
-                <h2 id="basics">Basics</h2>
+                <h2 id="basics">Technical Concepts</h2>
                 <h3 id="metrics">Metrics</h3>
                     <p>
-                        In Artificial Intelligence (AI) and Machine Learning, metrics are numbers that report how good or bad 
-                        a model is performing. To produce such metrics we perform an evaluation run during which we give data to 
-                        the model that it has not seen during training. When the AI model generates its output we compare this result 
-                        with the correct answer to calculate the metrics. An explanation of the most common metrics is given bellow.
+                        In Artificial Intelligence (AI) and Machine Learning, metrics are numbers that report how well
+                        a model is performing. To produce such metrics, model creators or validators
+                        perform an evaluation run, during which they provide input data that
+                        the model that it has not encountered during training. When the AI model generates its output,
+                        that is compared to ideal results. Metrics are aggregate evaluations of how close the
+                        output is to that ideal result. Particularly common metrics are listed next.
                     </p>
                     <p><i>Accuracy</i><br>Shows how many predictions were correct. Example: with 100 images
                     model classifies 90 correctly → Accuracy = 90%.
@@ -392,104 +429,59 @@
                     </p>
                 <h3 id="fairness">Fairness</h3>
                     <p>
-                        Fairness in AI is the attempt to correct bias in model decision. It usually refers to unfair
-                        outcomes against sensitive variables such as gender, ethnicity, disability and more. The importance
+                        Fairness in AI is the attempt to correct harmful biases in model decisions based on sensitive
+                        demographic characteristics, such as gender, race, disability, or age. The importance
                         of such topics differs between countries and cultures and thus there is no single definition of
-                        fairness. Nevertheless, such variables are important for the behaviour of systems that approve loans,
+                        fairness. Nevertheless, such variables are important for the behavior of systems that approve loans,
                         screen job applications, detect fraud, recommend content and more. Biased AI can exclude
                         people and reinforce existing inequalities.
                     </p>
                     <p>
                         Unfairness often derives from biased or incomplete training data, historical inequalities in the data,
-                        or metrics that optimize accuracy but ignore fairness. A fair system should produce similar outcomes 
-                        for variables such as gender or ethnicity when such variables are irrelevant to the problem. 
-                        In some cases fairness and accuracy can conflict. A model can be very accurate but unfair. 
-                        A common practice to check the fairness of a system is to compare metrics like accuracy, precision, 
-                        and recall across groups, acceptance or rejection rates, or false positives and 
-                        false negatives per group. By trying to equalize these factors across groups the overall accuracy of the
-                        system can drop making a less accurate but more fair system. 
+                        or metrics that optimize accuracy but ignore fairness. A fair system should produce similar outcomes
+                        for variables such as gender or ethnicity when such variables are irrelevant to the problem.
+                        In some cases fairness and accuracy can conflict. A model can be accurate yet unfair.
+                        A common practice to check the fairness of a system is to compare metrics like accuracy, precision,
+                        and recall across groups, acceptance or rejection rates, or false positives and
+                        false negatives per group. While aiming to trade-off between the fairness of these factors across groups,
+                        the overall accuracy of the system may drop.
+                    </p>
+                    <p>
+                        Find a more in-depth discussion on context-dependent fairness definitions and trade-offs in the
+                        <a href="https://github.com/mammoth-eu/FairnessDefinitionGuide">Fairness Definition Guide</a>.
                     </p>
 
                 <h3 id="oversight">Oversight</h3>
                     <p>
-                        Oversight level describes how much control humans have over a system’s behavior and decision making. 
+                        Oversight level describes how much control humans retain over a system’s behavior and decision making.
                         Below, we provide an explanation of the four categories, ranging from fully autonomous to fully human-supervised.
                     </p>
-                    <p>
-                        <ul>
-                            <li>
-                                Self-learning / Autonomous
-                                <ul>
-                                    <li>Humans define goals, constraints, and initial training, but do not monitor or approve each action.</li>
-                                    <li>The system may learn continuously from new data.</li>
-                                    <li>Human involvement is typically limited to maintenance, audits, or review.</li>
-                                    <li>This offers high efficiency and scalability, but also higher risk. Strong safeguards, monitoring, and clear accountability mechanisms are essential.</li>
-                                    <li>
-                                        Example:
-                                        <ul>
-                                            <li>A self-driving car navigates traffic entirely on its own, adjusting its path based on sensor input.</li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                                
-                            </li>
-                        </ul>
 
-                        <ul>
-                            <li>
-                                Human-on-the-Loop (HOTL)
-                                <ul>
-                                    <li>Decisions are executed without prior approval.</li>
-                                    <li>Humans monitor performance and behavior.</li>
-                                    <li>Intervention may include stopping the system, overriding outputs, or adjusting parameters.</li>
-                                    <li>This balances efficiency and safety. It assumes humans can detect problems fast enough to prevent serious harm.</li>
-                                    <li>
-                                        Example:
-                                        <ul>
-                                            <li>An automated trading bot executes trades automatically, while a human supervisor monitors performance and can halt trading if anomalies appear.</li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                            </li>
-                        </ul>
+                    <p><i>Self-learning / Autonomous</i><br>
+                    Humans define goals, constraints, and initial training, but do not monitor or approve each action.
+                    The system may learn continuously from new data. Human involvement is typically limited to maintenance,
+                    audits, or review. This offers high efficiency and scalability, but also higher risk. Strong safeguards,
+                    monitoring, and clear accountability mechanisms are essential. Example: a self-driving car navigates
+                    traffic entirely on its own, adjusting its path based on sensor input.</p>
 
-                        <ul>
-                            <li>
-                                Human-in-Command (HIC)
-                                <ul>
-                                    <li>The system cannot act beyond predefined boundaries.</li>
-                                    <li>Humans retain final decision-making power at all times.</li>
-                                    <li>Humans can shut down, reconfigure, or permanently disable the system.</li>
-                                    <li>This ensures clear accountability and ethical control, especially in high-risk or regulated contexts.</li>
-                                    <li>
-                                        Example
-                                        <ul>
-                                            <li>An AI flags contracts with potential legal risks, but a human lawyer decides whether to reject, modify, or approve them.</li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                            </li>
-                        </ul>
+                    <p><i>Human-on-the-Loop (HOTL)</i><br>
+                    The system executes decisions without prior approval, while humans monitor its performance and behavior.
+                    They can intervene by stopping the system, overriding outputs, or adjusting parameters. This balances
+                    efficiency and safety, but assumes that humans can detect problems fast enough to prevent serious harm.
+                    Example: an automated trading bot executes trades automatically, while a human supervisor monitors
+                    performance and can halt trading if anomalies appear.</p>
 
-                        <ul>
-                            <li>
-                                Human-in-the-Loop (HITL)
-                                <ul>
-                                    <li>The system can not act on its own.</li>
-                                    <li>The system proposes outputs or recommendations.</li>
-                                    <li>A human reviews, modifies, or approves avery decision.</li>
-                                    <li>This provides strong control and reduces error or harm, but slows down operation and limits scalability.</li>
-                                    <li>
-                                        Example:
-                                        <ul>
-                                            <li>A loan approval AI suggests whether to approve a loan, but a human officer must approve each decision before it is finalized.</li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                            </li>
-                        </ul>
+                    <p><i>Human-in-Command (HIC)</i><br>
+                    The system cannot act beyond predefined boundaries, and humans retain final decision-making power at all times.
+                    They can shut down, reconfigure, or permanently disable the system. This ensures clear accountability and
+                    ethical control, especially in high-risk or regulated contexts. Example: an AI flags contracts with potential
+                    legal risks, but a human lawyer decides whether to reject, modify, or approve them.</p>
 
-                    </p>
+                    <p><i>Human-in-the-Loop (HITL)</i><br>
+                    The system cannot act on its own. It proposes outputs or recommendations, and a human reviews, modifies,
+                    or approves every decision. This provides strong control and reduces the risk of error or harm, but slows
+                    down operation and limits scalability. Example: a loan approval AI suggests whether to approve a loan,
+                    but a human officer must approve each decision before it is finalized.</p>
 
 
                 <h2 id="workflow">Workflow</h2>
@@ -516,78 +508,78 @@
                         Creators must login with an acount to create and manage model cards. After you login you can create
                         a model card as follow:
                         <img src="img/handbook/creator1.webp">
-                        1. Click the <i>New</i> button 
+                        1. Click the <i>New</i> button
                         <img src="img/handbook/creator2.webp">
                         2. You will be greeted with this dialog window. Here you can enter a URL that contains model
-                        information (e.g. a huggingface URL). 
-                        The system will retrieve this information and try to fill the model card for you using an AI agent. 
-                        Instead of entering a URL you can instead upload a PDF with model information by clicking on 
-                        <i>"Do you have a file instead?"</i>. 
-                        You can also ignore 
+                        information (e.g. a huggingface URL).
+                        The system will retrieve this information and try to fill the model card for you using an AI agent.
+                        Instead of entering a URL you can instead upload a PDF with model information by clicking on
+                        <i>"Do you have a file instead?"</i>.
+                        You can also ignore
                         this step, close the dialog window and start drafting a model card from scratch.
-                        To learn more about the technical implementation of this process read the 
+                        To learn more about the technical implementation of this process read the
                         <a href="handbook.html#import">Import</a> section.
                     </p>
 
                 <h2 id="functionalities">Functionalities</h2>
                 <h3 id="import">Import</h3>
                     <p>
-                        The Import operation allows users to upload model information from various sources. 
-                        The source can be URL, File, or Metrics. 
+                        The Import operation allows users to upload model information from various sources.
+                        The source can be URL, File, or Metrics.
                     </p>
                     <p>
-                        For the first two options the operation enables the automated retrieval of information from a specified URL or a file. 
-                        This function is powered by Ollama and CLIP and operates in a multi-step process. Initially, 
-                        the system fetches textual content from the provided URL. This text is then processed using a 
-                        large language model (LLM), which extracts relevant information and populates the corresponding fields 
-                        of the model card. Afterwards, the system retrieves any images present at the URL. These images are 
-                        classified using cosine similarity between the OpenAI’s CLIP image embedding and the field’s description 
-                        text embedding, allowing the system to assign them accurately to the appropriate field within the card. 
-                        Once the automated import process is complete, the user is able to review and modify the information, 
-                        ensuring accuracy and completeness. 
+                        For the first two options the operation enables the automated retrieval of information from a specified URL or a file.
+                        This function is powered by Ollama and CLIP and operates in a multi-step process. Initially,
+                        the system fetches textual content from the provided URL. This text is then processed using a
+                        large language model (LLM), which extracts relevant information and populates the corresponding fields
+                        of the model card. Afterwards, the system retrieves any images present at the URL. These images are
+                        classified using cosine similarity between the OpenAI’s CLIP image embedding and the field’s description
+                        text embedding, allowing the system to assign them accurately to the appropriate field within the card.
+                        Once the automated import process is complete, the user is able to review and modify the information,
+                        ensuring accuracy and completeness.
                     </p>
                     <p>
                         You can use the import functionality by going to <b>Actions > Import</b> from where a dialog window will appear.
                     </p>
                     <img src="img/handbook/import1.webp" alt="">
                     <p>
-                        For the Ollama setup we use the prompt “You are a helpful assistant that provides information about 
-                        an AI model based on a given text. Output in plain text, no braces, no quotes”. This brevity is intentional 
-                        because the LLM is also provided with a JSON schema that forces it to output in a specific provided format. 
-                        This scheme contains guidelines that change the behavior of the model. Using this approach, the general 
-                        instruction prompt functions as a universal guideline applicable to all sections of the model card, while 
-                        the JSON schema supplies field-specific directions. Each field is accompanied by a description that defines 
-                        its intended content, along with optional constraints such as character limits or an enum keyword that restricts 
-                        the field to one of several predefined values. As such we can achieve a structured output that facilitates 
-                        the autofill process and limits the margin for error due to inconsistent and unstructured model outputs. 
+                        For the Ollama setup we use the prompt “You are a helpful assistant that provides information about
+                        an AI model based on a given text. Output in plain text, no braces, no quotes”. This brevity is intentional
+                        because the LLM is also provided with a JSON schema that forces it to output in a specific provided format.
+                        This scheme contains guidelines that change the behavior of the model. Using this approach, the general
+                        instruction prompt functions as a universal guideline applicable to all sections of the model card, while
+                        the JSON schema supplies field-specific directions. Each field is accompanied by a description that defines
+                        its intended content, along with optional constraints such as character limits or an enum keyword that restricts
+                        the field to one of several predefined values. As such we can achieve a structured output that facilitates
+                        the autofill process and limits the margin for error due to inconsistent and unstructured model outputs.
                     </p>
                     <p>
-                        For the CLIP setup we use the ViT-B/32 variant. The images fetched from the URL are processed by CLIP to 
-                        produce their vector representations. Since model cards within the service have a standard schema, card fields 
-                        have pre-calculated vector representation stored to memory to avoid redundant calculations. Each image embedding 
-                        is compared with the card’s text embeddings to produce the cosine similarity which classifies the image to one 
-                        of the fields. However, most URLs will also have images that are irrelevant to the model such as site-related 
-                        images or profile pictures. To avoid pulling those into model cards we also compare the image embeddings with 
-                        irrelevant classes like symbols, people, and logos. Images that are classified into these categories are discarded. 
+                        For the CLIP setup we use the ViT-B/32 variant. The images fetched from the URL are processed by CLIP to
+                        produce their vector representations. Since model cards within the service have a standard schema, card fields
+                        have pre-calculated vector representation stored to memory to avoid redundant calculations. Each image embedding
+                        is compared with the card’s text embeddings to produce the cosine similarity which classifies the image to one
+                        of the fields. However, most URLs will also have images that are irrelevant to the model such as site-related
+                        images or profile pictures. To avoid pulling those into model cards we also compare the image embeddings with
+                        irrelevant classes like symbols, people, and logos. Images that are classified into these categories are discarded.
                     </p>
 
                     <p>
                         For the <i>Metrics</i> option we allow the user to upload an evaluation report from our <a href="https://pypi.org/project/aicard-eval/">evaluation tool</a>.
-                        This report is in a JSON format and includes metric scores, inference details, and package information. 
+                        This report is in a JSON format and includes metric scores, inference details, and package information.
                         The operations will convert the JSON format into a readable HTML format and insert it into the <i>Performance->Metrics</i> field of the model card.
                     </p>
                     <img src="img/handbook/eval1.png" alt="">
 
                     <h3 id="refine">Refine</h3>
                     <p>
-                        The service also provides the Refine operation. During this process, an already competed card can be forwarded to an LLM, 
-                        which then simplifies the content of each field. The simplification process is specifically designed to make technical 
-                        descriptions and model specifications accessible to non-experts, without altering the underlying information. This 
-                        ensures that model cards are readable and interpretable by a broader audience, supporting transparency and accessibility. 
+                        The service also provides the Refine operation. During this process, an already competed card can be forwarded to an LLM,
+                        which then simplifies the content of each field. The simplification process is specifically designed to make technical
+                        descriptions and model specifications accessible to non-experts, without altering the underlying information. This
+                        ensures that model cards are readable and interpretable by a broader audience, supporting transparency and accessibility.
                         Refine is also powered by Ollama with the following prompt:
                     </p>
                     <p>
-                        You are an AI assistant specialized in simplifying and summarizing technical texts. You will be given html, markdown, 
+                        You are an AI assistant specialized in simplifying and summarizing technical texts. You will be given html, markdown,
                         or other text, and will produce a very short summary. <br>
                         Instructions:<br>
                         - Avoid technical jargon. Instead, explain concepts in a way that an educated reader can understand without specialized knowledge.<br>
@@ -599,26 +591,26 @@
                         - The output should be in pure text format, with no lists, line breaks, or paragraphs.
                     </p>
                     <p>
-                        Using this prompt, we ensure that the AI assistant outputs a short, simplified summary for each field by also maintaining all 
-                        critical information. With this operation we aim to provide stakeholders with all necessary information without overwhelming 
-                        technical descriptions and terminology. 
+                        Using this prompt, we ensure that the AI assistant outputs a short, simplified summary for each field by also maintaining all
+                        critical information. With this operation we aim to provide stakeholders with all necessary information without overwhelming
+                        technical descriptions and terminology.
                     </p>
                     <p>
-                        You can use the <i>Refine </i> action from <b>Actions > Refine</b> from where a dialog window will appear to 
+                        You can use the <i>Refine </i> action from <b>Actions > Refine</b> from where a dialog window will appear to
                         confirm your action.
                     </p>
                     <img src="img/handbook/refine1.webp" alt="">
                 <h3 id="ai_chat">AI-Chat</h3>
                     The AI-Chat is a tool to extract information from the model card.
-                    It uses a BGE model to retrieve information from the model card based on the semantic meaning of the question that the user provides. 
-                    Each answer incudes the section and field from which the information is retrieved. 
-                    The user can ask several questions about the usability, performace, ethical concerns and more. 
+                    It uses a BGE model to retrieve information from the model card based on the semantic meaning of the question that the user provides.
+                    Each answer incudes the section and field from which the information is retrieved.
+                    The user can ask several questions about the usability, performace, ethical concerns and more.
                     <img src="img/handbook/ai_chat1.webp" alt="">
 
                 <h3 id="clone">Clone</h3>
                     <p>
                         Clone creates a copy of your model card which you can use to create different versions of the card.
-                        This feature is particularly useful when a model is updated and changes to the model card must be made. 
+                        This feature is particularly useful when a model is updated and changes to the model card must be made.
                         It also keeps track of the relation between the versions which is used to display the version tree in the card.
                     </p>
                     <p>
@@ -643,6 +635,8 @@
                     </p>
                     <img src="img/handbook/share1.webp" alt="">
 
+            </div>
+                </div>
             </div>
         </section>
 

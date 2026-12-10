@@ -1,31 +1,88 @@
-.account_section {
-    flex: 1 0 auto;
-    min-height: 400px;
-    display: flex;
-    box-sizing: border-box;
-    position: relative;
-    z-index: 3;
-    margin-top: 40px;
+/* Transparent AI — account page. Loaded after card.css. */
+body.trai-account-page {
+    --trai-radius: 10px;
+    --trai-radius-sm: 6px;
+    --trai-radius-lg: 16px;
+    --trai-surface: var(--bg-primary, #fff);
+    --trai-ink: var(--text-primary, #20252b);
+    --trai-muted: var(--text-secondary, #626b75);
+    --trai-accent: var(--green-primary, #287c62);
+    --trai-info: var(--text-info, #32728b);
+    --trai-danger: var(--red-primary, #c73e3e);
+    --trai-warn: var(--yellow-primary, #946b17);
+    --trai-line: color-mix(in srgb, var(--trai-ink) 13%, transparent);
+    --trai-hover: color-mix(in srgb, var(--trai-ink) 4%, var(--trai-surface));
+    --trai-shadow: 0 12px 40px rgba(0,0,0,.13);
+    --trai-speed: 160ms;
+    color: var(--trai-ink);
+}
+.trai-account-page [hidden], .trai-account-page .hidden { display:none !important; }
+.trai-account-page .header .account-header { display:flex; flex-direction:column; align-items:stretch; gap:8px; width:100%; float:none; }
+.trai-account-page .account-header-top { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.trai-account-page .header #service-logo { flex:0 1 auto; min-width:0; width:auto; margin:0; padding-top:5px; font-weight:400; letter-spacing:-.035em; }
+.trai-account-page #service-logo a { font:inherit; letter-spacing:inherit; color:var(--trai-accent); text-decoration:none; }
+.trai-account-page .account-header-actions { display:flex; flex:0 1 auto; align-items:center; justify-content:flex-end; gap:5px; margin-left:auto; }
+.trai-account-page .greet { margin:0; padding:0; color:var(--trai-muted); font-size:14px; }
+.trai-account-page #account-name { color:var(--trai-ink); }
+.trai-account-page .account_section { flex:1 0 auto; min-height:400px; display:flex; box-sizing:border-box; position:relative; z-index:3; margin-top:20px; }
+.trai-account-page .account_section > .row { width:100%; }
+.trai-account-page .account_section h2 { color:var(--trai-ink); font-size:20px; font-weight:600; line-height:1.3; letter-spacing:-.02em; margin:24px 0 10px; }
+.trai-account-page .account-section-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:24px 0 10px; }
+.trai-account-page .account-section-heading h2 { margin:0; }
+.trai-account-page .account-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; min-height:36px; box-sizing:border-box; border:1px solid var(--trai-line); border-radius:var(--trai-radius); background:var(--trai-surface); color:var(--trai-ink); padding:4px 8px; margin:0 0 4px; height:auto; width:auto; box-shadow:none; text-align:left; }
+.trai-account-page .account-row-main { display:flex; flex:1 1 180px; align-items:baseline; gap:7px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
+.trai-account-page .account-row-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:5px; margin-left:auto; min-width:0; }
+.trai-account-page .username, .trai-account-page .username a { font-size:15px; color:var(--trai-info); text-decoration:none; overflow-wrap:anywhere; }
+.trai-account-page .username a:hover { text-decoration:underline; }
+.trai-account-page .counter, .trai-account-page .account-muted { color:var(--trai-muted); font-size:13px; }
+.trai-account-page .registered-label, .trai-account-page .placeholder { float:none; margin:0; padding:0; font-size:12px; }
+.trai-account-page .registered-label { color:var(--trai-accent); }
+.trai-account-page .placeholder { color:var(--trai-warn); }
+.trai-account-page .account-button, .trai-account-page .delete-confirm-content .buttons .account-button {
+    display:inline-flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box; float:none !important; width:auto !important; height:auto !important; min-height:32px; margin:0 !important; padding:6px 10px !important;
+    border:1px solid var(--trai-line) !important; border-radius:var(--trai-radius-sm) !important; background:var(--trai-surface) !important; color:var(--trai-ink) !important;
+    box-shadow:none !important; font:inherit; font-size:13px; font-weight:500; line-height:1.35; text-align:center; text-transform:none; white-space:normal; cursor:pointer;
+    transition:background var(--trai-speed),border-color var(--trai-speed);
+}
+.trai-account-page .account-button.error { color:var(--trai-danger) !important; border-color:var(--trai-danger) !important; }
+.trai-account-page .account-button.warning { color:var(--trai-warn) !important; border-color:var(--trai-line) !important; }
+.trai-account-page .account-button.success { color:var(--trai-accent) !important; border-color:var(--trai-accent) !important; }
+.trai-account-page .account-header-actions .account-button { background:var(--button-primary,var(--trai-surface)) !important; color:var(--trai-ink) !important; }
+.trai-account-page .account-button:hover:not(:disabled) { background:var(--trai-hover) !important; filter:none; transform:none; }
+.trai-account-page .account-header-actions .account-button:hover:not(:disabled) { background:color-mix(in srgb,var(--trai-ink) 4%,var(--button-primary,var(--trai-surface))) !important; }
+.trai-account-page .account-button:disabled { opacity:.45; cursor:default; }
+.trai-account-page .account-button:focus-visible, .trai-account-page a:focus-visible, .trai-account-page select:focus-visible { outline:2px solid var(--trai-info); outline-offset:2px; }
+.trai-account-page #theme-selector { width:auto; min-width:150px; margin:0; padding:8px 12px; border:1px solid var(--trai-line); border-radius:var(--trai-radius-sm); background:var(--trai-surface); color:var(--trai-ink); font:inherit; font-size:14px; }
+.trai-account-page #account-feedback { position:sticky; top:8px; z-index:5; margin:0 0 10px; padding:10px 12px; border:1px solid var(--trai-line); border-radius:var(--trai-radius-sm); background:var(--trai-surface); color:var(--trai-accent); font-size:13px; }
+.trai-account-page #account-feedback.is-error { color:var(--trai-danger); border-color:var(--trai-danger); }
+.trai-account-page :is(.delete-confirm-screen, .account-drafts-dialog) { position:fixed; inset:0; z-index:10000; align-items:center; justify-content:center; box-sizing:border-box; padding:16px; overflow:auto; overscroll-behavior:contain; background:rgba(0,0,0,.42); backdrop-filter:blur(4px); }
+.trai-account-page .delete-confirm-content { box-sizing:border-box; width:100%; max-width:480px; max-height:calc(100dvh - 32px); min-height:0; height:auto; overflow-y:auto; margin:auto; padding:26px; border:1px solid var(--trai-line); border-radius:var(--trai-radius-lg); background:var(--trai-surface); color:var(--trai-ink); box-shadow:var(--trai-shadow); font-size:14px; line-height:1.65; text-align:left; }
+.trai-account-page .delete-confirm-content h2 { margin:0 0 12px; color:var(--trai-ink); font-size:24px; font-weight:650; line-height:1.25; letter-spacing:-.025em; }
+.trai-account-page #delete-drafts-title { color:var(--trai-danger); }
+.trai-account-page .delete-confirm-content p { margin:0 0 14px; }
+.trai-account-page .delete-confirm-content label { display:block; margin:12px 0 4px; color:var(--trai-ink); font-size:13px; }
+.trai-account-page .delete-confirm-content input.text-input { display:block; width:100%; box-sizing:border-box; min-height:38px; margin:0 0 12px; padding:8px 10px; border:1px solid var(--trai-line); border-radius:var(--trai-radius-sm); background:#fff !important; color:#20252b !important; font-size:14px; box-shadow:none; }
+.trai-account-page .delete-confirm-content .buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:18px; }
+.trai-account-page .delete-confirm-content .buttons .account-button { min-height:36px; padding:8px 14px !important; font-size:14px; font-weight:550; line-height:1.4; }
+.trai-account-page .delete-confirm-content .buttons #confirm-password-btn { color:var(--trai-accent) !important; border-color:var(--trai-accent) !important; }
+.trai-account-page .delete-confirm-content .buttons #confirm-delete-drafts { color:var(--trai-danger) !important; border-color:var(--trai-danger) !important; }
+.trai-account-page #password-error { color:var(--trai-danger); font-size:13px; }
+.trai-account-page #password-error:empty { display:none; }
+.trai-account-page .report-entry { margin:0 0 8px; padding:8px 0; border-bottom:1px solid var(--trai-line); text-align:left; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+    .trai-account-page .account_section { margin-top:12px; }
+    .trai-account-page .account-header-actions { gap:3px; }
+    .trai-account-page .account-header-actions .account-button { padding:5px 6px !important; }
+    .trai-account-page .account-row-actions { justify-content:flex-end; }
+    .trai-account-page .delete-confirm-content { padding:18px; }
 }
 
-.user { border:1px solid #434343;padding:10px 15px;color:#7C7C7C; margin-bottom:5px}
-.card { border:1px solid #434343;padding:10px 15px;color:#7C7C7C; margin-bottom:5px}
-.username {font-size:16px;color:var(--text-info)}
-.registered-label {float: right;color:var(--green-primary)}
-.user .button {float: right!important; margin-top:-5px!important;margin-left:10px!important;}
-.card .button, .card .placeholder {float: right!important; margin-top:-5px!important;margin-left:10px!important;}
-.card .placeholder {padding-top: 5px}
-.greet {padding: 7px;}
-h2 {color: var(--text-primary);margin-top:40px}
+/* Use the page's own dialog state, independently of shared modal handlers. */
+.trai-account-page #delete-drafts-screen[hidden] { display:none !important; }
+.trai-account-page #delete-drafts-screen.is-open:not([hidden]) { display:flex !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; }
+.trai-account-page #delete-drafts-screen.is-open > .delete-confirm-content { visibility:visible; opacity:1; transform:none; }
+.trai-account-page .account-row .account-button { padding:3px 8px !important; min-height:26px; }
+.trai-account-page .account-header-actions .account-button:not(.hidden):not([hidden]) { display:inline-flex !important; }
 
-.report-entry {
-    margin: 10px;
-    width: 100%;
-    text-align: left;
-}
-
-#theme-selector {
-    padding: .5rem;
-    border-radius: .5rem;
-    margin-top: .5rem;
-}
+/* Keep the draft indicator in the right-aligned action group, even without buttons. */
+.trai-account-page .account-row-actions .placeholder { flex:0 0 auto; align-self:center; white-space:nowrap; }
