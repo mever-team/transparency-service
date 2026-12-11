@@ -41,8 +41,9 @@ body.trai-handbook-page {
 }
 .handbook_section img {
     display: block;
-    width: 95%;
-    max-width:50rem;
+    /* width: 95%;
+    max-width:50rem; */
+    max-height: 30rem;
     margin: 1rem;
     box-shadow: .1rem .1rem .5rem #747474;
     border: 1px solid #aaaaaa;

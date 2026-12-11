@@ -6,11 +6,13 @@ from aicard.service.jobs_tracker import CardJobsTracker, Job
 from flask import abort
 from threading import Lock, Thread
 from werkzeug.exceptions import Forbidden, NotFound, Unauthorized
+from codecarbon import EmissionsTracker
 import traceback
 import re
 import time
 import numpy as np
 import contextlib
+import json
 
 class ModelCardEntry(contextlib.AbstractContextManager):
     def __init__(self, card: ModelCard, creator: str, conn):
@@ -31,6 +33,7 @@ class ModelCardEntry(contextlib.AbstractContextManager):
         self.__num_answered = 0
         self.__extracted_sentences = dict()
         self.__average_sentence_embeddings = dict()
+        self.__chat_answer_counter = 0
 
     def history(self, k: int = 5):
         if self.card_id is None or k <= 0:
@@ -224,9 +227,18 @@ class ModelCardEntry(contextlib.AbstractContextManager):
         if self.check_completion(): return {"status": "locked", "message": "AI assistant is working on the model card"}
         return {"status": "editable", "message": "You can edit the model card"}
 
-    def __answer_chats(self):
+    def __answer_chats(self, logger: Logger, job_tracker: CardJobsTracker):
         # answers all pending chats while allowing new ones, but locking modifications to the card
         self.start_completion()
+        emissions_out = {"cpu_energy": 0, "emissions": 0}
+        job = Job( worker = 'chat', operation = 'full-workflow', data={})
+        self.__chat_answer_counter += 1
+        job_name = f'{self.card_id}_chat'
+        job_tracker.set(job_name, job)
+        job_id = job_tracker.get(job_name).id
+        tracker_fields = EmissionsTracker( project_name=str(job_id)+'fields', save_to_file=False, log_level="WARNING", tracking_mode="process", gpu_ids=[])
+        tracker_answer = EmissionsTracker( project_name=str(job_id)+'answer', save_to_file=False, log_level="WARNING", tracking_mode="process", gpu_ids=[])
+        
         while True:
             with self.lock:
                 num_questions = len(self.__questions)
@@ -241,6 +253,7 @@ class ModelCardEntry(contextlib.AbstractContextManager):
                         sentences = dict()
                         need_to_recompute_embeddings = True
                 if need_to_recompute_embeddings:
+                    tracker_fields.start()
                     self.__extracted_sentences[feature_extractor] = sentences
                     for category, values in self.card.data.items():
                         if not isinstance(values, dict): continue
@@ -275,6 +288,11 @@ class ModelCardEntry(contextlib.AbstractContextManager):
                         sentences[sentence] -= (np.dot(x, mu) / np.dot(mu, mu)) * mu # remove projection
                     with self.lock:
                         self.__average_sentence_embeddings[feature_extractor] = average_sentence_embeddings
+                    emissions = tracker_fields.stop()
+                    emissions_data = json.loads(tracker_fields.final_emissions_data.toJSON())
+                    emissions_out["cpu_energy"] =  float(emissions_data["cpu_energy"])
+                    emissions_out["emissions"] =  float(emissions_data["emissions"])
+                tracker_answer.start()
                 question_embeddings = feature_extractor.get_embeddings("question: "+question)
                 mu = self.__average_sentence_embeddings[feature_extractor]
                 x = question_embeddings
@@ -311,6 +329,12 @@ class ModelCardEntry(contextlib.AbstractContextManager):
                                 if not trigger_vague_question_warning: trigger_vague_question_warning = k
                                 n = k
                                 continue
+                            emissions = tracker_answer.stop()
+                            emissions_data = json.loads(tracker_answer.final_emissions_data.toJSON())
+                            emissions_out["cpu_energy"] += float(emissions_data["cpu_energy"])
+                            emissions_out["emissions"] += float(emissions_data["emissions"])
+                            job_tracker.delete(job_name, emissions_out)
+                            # logger.info(f'Chat answer energy consumed: {emissions_data["cpu_energy"]} kWh {emissions_data["emissions"]} kg CO₂eq')
                             break
                         n = k
                         continue
@@ -338,20 +362,28 @@ class ModelCardEntry(contextlib.AbstractContextManager):
                 if trigger_vague_question_warning > MAX_NUMBER_OF_QUOTES: reply += f"<h3 class='error'>Vague question</h3><span>There are {trigger_vague_question_warning-added} more relevant excerpts that have similar relevance to each other and are not shown for brevity. Please make the question more specific for a complete reply.</span><br>"
                 if errors: reply += "<h3 class='error'>Missing info</h3>"+errors
                 if not reply: reply = "I was unable to find relevant information."
-            except Exception as e: reply = "<h3 class='error'>Something went wrong</h3>"+str(e)
-            except: reply = "<h3 class='error'>Something went wrong. Please try again.</h3>"
+            except Exception as e: 
+                tracker_answer.stop()
+                tracker_fields.stop()
+                job_tracker.delete(job_name, {})
+                reply = "<h3 class='error'>Something went wrong</h3>"+str(e)
+            except: 
+                tracker_answer.stop()
+                tracker_fields.stop()
+                job_tracker.delete(job_name, {})
+                reply = "<h3 class='error'>Something went wrong. Please try again.</h3>"
             self.__questions[self.__num_answered] = question, feature_extractor, True, reply
             self.__num_answered += 1
         with self.lock:
             self.__chat_thread = None
         self.end_completion()
 
-    def chat_ask(self, question: str, feature_extractor: SemanticMatcher|None):
+    def chat_ask(self, question: str, feature_extractor: SemanticMatcher|None, logger: Logger, job_tracker: CardJobsTracker):
         assert feature_extractor, "Chat capabilities are not available"
         self.__questions.append((question, feature_extractor, False, "..."))
         self.touch()
         if not self.__chat_thread:
-            self.__chat_thread = Thread(target=self.__answer_chats)
+            self.__chat_thread = Thread(target=self.__answer_chats, args=(logger, job_tracker,))
             self.__chat_thread.start()
         return len(self.__questions)-1
 

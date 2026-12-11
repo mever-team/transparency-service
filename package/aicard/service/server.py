@@ -451,7 +451,6 @@ def serve(
         safe_argument_list = list() # order and positioning matters
         if type_list: safe_argument_list.extend(type_list)
         if task_list: safe_argument_list.extend(task_list)
-
         owner = " ".join(owner)
         query = query.strip()
 
@@ -662,7 +661,7 @@ def serve(
         question = data.get("question", "")
         assert question, "No question provided."
         card_entry = exists(find_card(card_id), "Model card does not exist or has been deleted.")
-        with card_entry: question_id = card_entry.chat_ask(question, feature_extractor)
+        with card_entry: question_id = card_entry.chat_ask(question, feature_extractor, logger, jobs_tracker)
         return jsonify({"id": question_id,})
 
     @app.route(domain_prefix + '/card/<int:card_id>/ask/<int:question_id>', methods=['POST'])
@@ -1088,6 +1087,12 @@ def serve(
         if creator!=card.creator: abort(403, "Only the card's creator can pop the emissions.")
         emissions_out = jobs_tracker.flash_codecarbon(card_id)
         return jsonify(emissions_out)
+    
+    @app.route(domain_prefix+'/emissions/<int:card_id>/chat/flash', methods=['GET'])
+    def flash_emissions_last_chat(card_id: int):
+        card = exists(find_card(card_id), "Model card does not exist or has been deleted.")
+        emissions_out = jobs_tracker.flash_codecarbon(str(card_id)+'_chat')
+        return jsonify(emissions_out)
 
     @app.route(domain_prefix+"/card/<int:card_id>/download/<string:fformat>", methods=["GET"])
     def download_card(card_id, fformat):
@@ -1120,7 +1125,8 @@ def serve(
     @app.route(domain_prefix+"/options/<string:section>/<string:field>", methods=["GET"])
     def get_options(section, field):
         try:
-            return jsonify(ModelCard().data[section][field].options())
+            result = ModelCard().data[section][field].options()[:-3]
+            return jsonify(result)
         except Exception as e:
             logger.error("No options for " + section + " " + field)
             abort(400, "No options for " + section + " " + field)
