@@ -1075,81 +1075,147 @@ body {
     color: var(--trai-input-ink);
 }
 
-/* Match card.css dialog actions; do not restyle header buttons, tabs,
-   checkboxes, close icons, or other controls. */
-.trai-index-page #login .buttons,
-.trai-index-page #index_message .buttons { justify-content: flex-end; gap: 8px; }
-.trai-index-page #login .buttons button,
-.trai-index-page #index_message .buttons button,
-.trai-index-page #filters .filter-dialog-actions button,
-.trai-index-page #filters .filter-retry {
-    box-sizing: border-box;
-    display: inline-flex;
+/* 13 — Shared minimal popup actions ----------------------------------- */
+/* Keep the existing IDs and classes for JS, but override legacy .button
+   geometry and decoration uniformly for all popup action buttons. */
+.trai-index-page :is(#login, #index_message) .popup_content .buttons {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    width: auto !important;
-    min-height: 36px;
-    margin: 0 !important;
-    padding: 8px 14px;
-    border: 1px solid var(--trai-line) !important;
-    border-radius: var(--trai-radius-sm);
-    background: var(--trai-surface) !important;
-    color: var(--trai-ink) !important;
-    box-shadow: none;
-    font-size: 14px;
-    font-weight: 550;
-    line-height: 1.4;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background var(--trai-speed), border-color var(--trai-speed);
+    justify-content: flex-end;
+    gap: 8px;
 }
-.trai-index-page #login .buttons #login-confirm-btn,
-.trai-index-page #index_message .buttons #index_message_close,
-.trai-index-page #filters .filter-dialog-actions .filter-done {
-    color: var(--trai-accent) !important;
-    border-color: var(--trai-accent) !important;
-}
-.trai-index-page #login .buttons button:hover:not(:disabled),
-.trai-index-page #index_message .buttons button:hover:not(:disabled),
-.trai-index-page #filters .filter-dialog-actions button:hover:not(:disabled),
-.trai-index-page #filters .filter-retry:hover:not(:disabled) {
-    background: var(--trai-hover) !important;
-    filter: none;
-    text-decoration: none;
-}
-.trai-index-page #login .buttons button:disabled,
-.trai-index-page #index_message .buttons button:disabled,
-.trai-index-page #filters .filter-dialog-actions button:disabled { opacity: .5; cursor: default; }
-
-/* 13 — Login actions: exact model-card dialog button geometry and colours.
-   Strong, narrowly scoped selectors protect against shared button rules. */
-.trai-index-page #login .popup_content .buttons {
-    display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: flex-end; gap: 8px;
-}
-.trai-index-page #login .popup_content .buttons :is(#login-confirm-btn, #cancel-login-btn) {
+.trai-index-page :is(#login, #index_message) .popup_content .buttons button,
+.trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]) {
     box-sizing: border-box;
     display: inline-flex !important;
-    align-items: center; justify-content: center;
+    align-items: center;
+    justify-content: center;
     float: none !important;
-    width: auto !important; height: auto !important; min-height: 36px !important;
-    margin: 0 !important; padding: 8px 14px !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 8px 14px !important;
     border: 1px solid var(--trai-line) !important;
     border-radius: var(--trai-radius-sm) !important;
     background: var(--trai-surface) !important;
     color: var(--trai-ink) !important;
     box-shadow: none !important;
-    font-size: 14px !important; font-weight: 550 !important;
-    line-height: 1.4 !important; letter-spacing: normal; text-transform: none;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    font-weight: 550 !important;
+    line-height: 1.4 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background var(--trai-speed), border-color var(--trai-speed), color var(--trai-speed);
 }
-.trai-index-page #login .popup_content .buttons #login-confirm-btn {
+.trai-index-page :is(#login, #index_message) .popup_content .buttons :is(#login-confirm-btn, #index_message_close),
+.trai-index-page :is(#filters, #edit-filter) .modal__content button.filter-done {
     color: var(--trai-accent) !important;
     border-color: var(--trai-accent) !important;
 }
-.trai-index-page #login .popup_content .buttons :is(#login-confirm-btn, #cancel-login-btn):hover:not(:disabled) {
+.trai-index-page :is(#login, #index_message) .popup_content .buttons button:hover:not(:disabled),
+.trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]):hover:not(:disabled) {
     background: var(--trai-hover) !important;
-    filter: none; text-decoration: none;
+    filter: none !important;
+    text-decoration: none !important;
 }
-.trai-index-page #login .popup_content .buttons :is(#login-confirm-btn, #cancel-login-btn):focus-visible {
-    outline: 2px solid var(--trai-accent); outline-offset: 2px;
+.trai-index-page :is(#login, #index_message) .popup_content .buttons button:focus-visible,
+.trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]):focus-visible,
+.trai-index-page #help .modal__content .modal-close:focus-visible {
+    outline: 2px solid var(--trai-accent);
+    outline-offset: 2px;
+}
+.trai-index-page :is(#login, #index_message) .popup_content .buttons button:disabled,
+.trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]):disabled {
+    opacity: .5;
+    cursor: default;
+}
+/* The About close control uses the same outline and hover surface, but
+   retains its compact square shape as an icon-only action. */
+.trai-index-page #help .modal__content .modal-close {
+    box-sizing: border-box;
+    display: grid !important;
+    place-items: center;
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 0 !important;
+    margin: 12px !important;
+    padding: 0 !important;
+    border: 1px solid var(--trai-line) !important;
+    border-radius: var(--trai-radius-sm) !important;
+    background: var(--trai-surface) !important;
+    color: var(--trai-muted) !important;
+    box-shadow: none !important;
+}
+.trai-index-page #help .modal__content .modal-close:hover {
+    background: var(--trai-hover) !important;
+    color: var(--trai-ink) !important;
+}
+.trai-index-page #login .popup_content #login-error {
+    text-align: left !important;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+    .trai-index-page :is(#login, #index_message) .popup_content .buttons button,
+    .trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]) {
+        padding: 8px 10px !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .trai-index-page :is(#login, #index_message) .popup_content .buttons button,
+    .trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]),
+    .trai-index-page #help .modal__content .modal-close {
+        transition: none !important;
+    }
+}
+
+/* 14 — Email login notification --------------------------------------- */
+.trai-index-page #index_message .popup_content {
+    text-align: left !important;
+}
+.trai-index-page #index_message .popup_content #index-message-title {
+    margin: 0 0 12px !important;
+    text-align: left !important;
+    font-size: 21px;
+    font-weight: 650;
+    line-height: 1.3;
+}
+.trai-index-page #index_message .popup_content #login-success {
+    margin: 0 0 20px !important;
+    text-align: left !important;
+    color: var(--trai-ink) !important;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.65;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* 15 — Search result limit notice -------------------------------------- */
+#resultsTable tbody tr.more-models-card {
+    box-sizing: border-box;
+    min-height: var(--trai-card-height);
+    margin: 0;
+    border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius);
+    background: var(--trai-surface);
+    box-shadow: none;
+    cursor: default;
+}
+#resultsTable tbody tr.more-models-card > td {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--trai-card-height);
+    padding: 20px;
+    color: var(--trai-muted);
+    font-size: 15px;
+    line-height: 1.65;
+    text-align: center;
+    overflow-wrap: anywhere;
 }

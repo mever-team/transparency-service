@@ -28,7 +28,7 @@ class ModelCard:
             title=ShortText(),
             overview=DotDict(
                 name=ShortText("Name of the model.", is_simple=True),
-                description=LongText("Model introduction, purpose, capabilities, novelty and caveats.", is_refinable=True),
+                description=LongText("Model introduction, purpose, capabilities, novelty and caveats.", is_refinable=True, is_simple=True),
                 creator=ShortText("Person or organization developed the model.", is_simple=True),
                 date=Date("Model development completion date."),
                 version=ShortText("Version of the model."),

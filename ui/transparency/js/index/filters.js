@@ -251,9 +251,16 @@ $(function () {
                     if (landing) { updateView(); $('#loading').hide(); return; }
                     try { await templateReady; } catch { if(serial===requestId) showError('Could not load the model card template.'); return; }
                     if (serial !== requestId) return;
-                    const fragment = results.map(it => renderCard(it,data.query)).join('');
+                    // Reserve the final grid slot for a search-refinement notice
+                    // whenever the response reaches the 50-card display limit.
+                    const limit = 50;
+                    const atLimit = results.length >= limit;
+                    const visibleResults = atLimit ? results.slice(0, limit - 1) : results;
+                    const fragment = visibleResults.map(it => renderCard(it,data.query)).join('');
                     if (fragment) $tbody.html(fragment);
                     else $tbody.append($('<tr class="no-model-results">').append($('<td>').text('No matching results')));
+                    if (atLimit) $tbody.append($('<tr class="more-models-card">').append(
+                        $('<td>').html('More models were found.<br>Try additional search terms or filters.')));
                     $('#resultsTable').prop('hidden',false).show();
                     $('#loading').hide();
                 }, error:(_xhr,status) => { if(serial===requestId && status!=='abort') showError('Could not load models. Please try again.'); }

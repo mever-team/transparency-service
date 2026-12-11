@@ -59,7 +59,7 @@ $('#login-confirm-btn').click(()=>{
                 $('#login').removeClass('show')
                 $('#index_message').addClass('show');
                 $('#login-success').addClass('show');
-                $('#login-success').text("A login link was sent to your email. Check your spam folder.");
+                $('#login-success').text("A login link was sent to your email. Check your spam folder. You can close this page.");
             },
             error: function (xhr) {
                 $('#login-success').text("");
