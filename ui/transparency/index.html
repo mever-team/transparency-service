@@ -24,7 +24,7 @@
         <div class="small-12 medium-12 large-12 columns">
             <div class="header_wrapper">
                 <div class="header_top">
-                    <div id="service-logo"><a href="index.html" aria-label="Transparent AI — Home" title="Home">Transparent AI</a></div>
+                    <div id="service-logo"><a href="index.html" aria-label="Transparent AI — Home" title="Home"><img src="img/trai.png" alt="TrAI" class="service-logo-image"></a></div>
                     <div class="header_search">
                         <span class="search_input">
                             <i class="fa-solid fa-magnifying-glass search_icon" aria-hidden="true"></i>
@@ -35,7 +35,7 @@
                         </span>
                     </div>
                     <div class="header_actions">
-                        <p id="whats-this" title="About" aria-label="About" class="button modal__trigger" data-modal="#help"><i class="fa-solid fa-question" aria-hidden="true"></i><span>About</span></p>
+                        <a id="whats-this" href="handbook.html" target="_blank" rel="noopener" title="Handbook" class="button"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>About</span></a>
                         <p id="login-btn" class="hidden success button"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Create and edit</span></p>
                         <p id="account-btn" class="hidden button"><i class="fa-solid fa-user" aria-hidden="true"></i><span id="account-name">Account</span></p>
                         <p id="new_card" class="hidden button"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>New model</span></p>
@@ -60,10 +60,14 @@
         <div class="row bigWidth">
             <div class="small-12 medium-12 large-12 columns">
                 <div class="search">
-                    <div class="main_search_wrapper_results">
-                        <div class="loading-overlay" id="loading"><div class="spinner"></div><p>Loading...</p></div>
-                    </div>
+                    <div class="main_search_wrapper_results"><div class="loading-overlay" id="loading"><div class="spinner"></div></div></div>
                     <section id="model-browse" aria-label="Model categories">
+                        <div class="model-browse-info">
+                            <div class="browse-info-item">
+                                <div><h2>TrAI: a repository for Transparent AI</h2><p>- Structured AI model capabilities, use, risks, etc.</p><p>- Information score, eco rating for local models.</p><p>- Factual chat with models.</p><p>- Deterministic and agentic tools to add models.</p></div>
+                                <img src="img/transparency_img.png" alt="">
+                            </div>
+                        </div>
                         <p id="model-browse-intro" aria-live="polite">Looking for a specific task?</p>
                         <div id="model-category-grid" class="model-category-grid">
                             <button type="button" class="model-category" data-show-all><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>All models</span><i class="fa-solid fa-chevron-right category-arrow" aria-hidden="true"></i></button>
@@ -120,33 +124,6 @@
         <p id="login-success" class="email-notification-message"></p>
         <div class="buttons">
             <button type="button" class="button" id="index_message_close"><i class="fa-solid fa-cancel"></i>&nbsp;&nbsp;OK</button>
-        </div>
-    </div>
-</div>
-
-<div id="help" class="modal modal__bg">
-    <div class="modal__dialog">
-        <div class="modal__content">
-            <div class="modal-cards">
-                <div class="modal-card">
-                    <img src="img/create_img.png" alt=""><h2>A repository of AI models</h2>
-                    Search for model names or keywords. Add search filters.
-                    <br>Information score and eco-friendliness for local models.<br>
-                    <br>
-                    <img src="img/manage_img.png" alt=""><h2>Presented as model cards</h2>
-                    <p>AI capabilities, usage, limits, risks, and repercussions.<br>Log in as a creator to add models.</p>
-                    <br>
-                    <img src="img/transparency_img.png" alt=""><h2>Why is this important?</h2>
-                    <p style="margin: 0;">For transparency and responsible real-world use.<br>Brings structure and factual chat with each card.</p>
-                </div>
-            </div>
-            <button type="button" class="modal__close modal-close" aria-label="Close About">
-                <svg class="w-4 h-4" viewBox="0 0 24 24">
-                    <path d="M19 6.41l-1.41-1.41-5.59 5.59-5.59-5.59-1.41 1.41 5.59 5.59-5.59 5.59 1.41 1.41 5.59-5.59 5.59 5.59 1.41-1.41-5.59-5.59z"/>
-                    <path d="M0 0h12v12h-12z" fill="none"/>
-                </svg>
-            </button><br><br>
-            <div><a href="handbook.html" class="learn-more" target="_blank">Learn more in our handbook.</a></div>
         </div>
     </div>
 </div>

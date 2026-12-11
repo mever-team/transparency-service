@@ -1,8 +1,6 @@
 $(function () {
     $('#loading').show();
     $("#topic").trigger("keyup");
-    if(localStorage.getItem('modalDismissed') !== 'true') $('.modal__trigger[data-modal="#modal_help"]').click();
-    $('body').on('click', '.demo-close', ()=>{localStorage.setItem('modalDismissed', 'true');});
     $("#username,#password,#email").on("keydown", (e)=>{
         if (!$('#username').is(':visible')) return;
         if ((e.key && e.key !== "Enter") && e.which !== 13 && e.keyCode !== 13) return;

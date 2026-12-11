@@ -52,7 +52,7 @@ $(function () {
         $('#resultsTable').prop('hidden', landing);
         if (landing) $tbody.empty();
         const count = databaseTotal;
-        $intro.text((count === null ? '' : `There ${count === 1 ? 'is' : 'are'} ${countFormat.format(count)} ${count === 1 ? 'model' : 'models'} in our database. `) + 'Looking for a specific task?');
+        $intro.text((count === null ? '' : `Hello! There ${count === 1 ? 'is' : 'are'} ${countFormat.format(count)} ${count === 1 ? 'model' : 'models'} in our database. `) + 'Looking for a specific domain?');
     }
     function parseGroups(data) {
         if (!Array.isArray(data)) throw new Error('Invalid options response');
@@ -260,7 +260,7 @@ $(function () {
                     if (fragment) $tbody.html(fragment);
                     else $tbody.append($('<tr class="no-model-results">').append($('<td>').text('No matching results')));
                     if (atLimit) $tbody.append($('<tr class="more-models-card">').append(
-                        $('<td>').html('More models were found.<br>Try additional search terms or filters.')));
+                        $('<td>').text('More models exist. Try additional search terms or filters.')));
                     $('#resultsTable').prop('hidden',false).show();
                     $('#loading').hide();
                 }, error:(_xhr,status) => { if(serial===requestId && status!=='abort') showError('Could not load models. Please try again.'); }

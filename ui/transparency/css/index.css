@@ -53,37 +53,24 @@ body {
 .header .header_search { flex: 0 1 400px; }
 .trai-index-page .header .results_summary { display: none !important; }
 
-.header #service-logo {
-    flex: 0 0 auto;
-    font-weight: 400;
-    letter-spacing: -.035em;
-    white-space: nowrap;
-    margin-right: 20px;
-    padding-top: 5px;
-}
-
-/* Preserve the original logo typography and colour when linking home. */
-.header #service-logo a,
-.header #service-logo a:hover,
-.header #service-logo a:visited {
-    color: inherit;
-    font: inherit;
-    letter-spacing: inherit;
-    text-decoration: none;
-}
-.header #service-logo a:focus-visible { outline: 2px solid var(--trai-accent); outline-offset: 3px; }
-
 .header .header_actions {
     display: flex;
     flex: 0 0 auto;
-    align-items: center;
+    align-items: stretch;
     justify-content: flex-end;
     margin-left: auto;
     gap: 4px;
 }
 
 .header .header_actions > .button {
+    box-sizing: border-box;
     display: inline-flex;
+    align-self: stretch;
+    position: relative;
+    top: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    height: auto !important;
     align-items: center;
     justify-content: center;
     gap: 6px;
@@ -94,6 +81,8 @@ body {
     font-size: 13px;
     line-height: 1.35;
     white-space: nowrap;
+    vertical-align: middle;
+    text-decoration: none;
 }
 
 .header .search_input {
@@ -148,8 +137,6 @@ body {
 #search-filter-btn:disabled { opacity: .4; cursor: default; }
 #search-filter-btn:focus-visible { outline: 2px solid var(--trai-accent); outline-offset: -2px; }
 
-/* The original generated trigger stays in its DOM location for JS handlers. */
-.header .filters [data-search-filter-proxied] { display: none !important; }
 .header .filters.filters-empty { padding-top: 0; }
 
 .search_section {
@@ -164,16 +151,6 @@ body {
 
 .search_wrapper { width: 100%; position: relative; }
 .search { position: relative; z-index: 2; }
-
-.search h1 {
-    margin: 0;
-    color: var(--text-primary2, var(--trai-ink));
-    font-size: clamp(30px, 5vw, 52px);
-    font-weight: 650;
-    line-height: 1.12;
-    letter-spacing: -.045em;
-    text-align: center;
-}
 
 /* Only text-like fields: do not overwrite slider, checkbox or radio styles. */
 #topic,
@@ -427,8 +404,6 @@ body {
 
 /* 05 — Loading ------------------------------------------------------------ */
 #loading { color: var(--trai-muted); }
-#loading p { margin: 12px 0 0; font-size: 13px; }
-
 /* 06 — Modal system ------------------------------------------------------- */
 .modal {
     display: flex;
@@ -514,34 +489,6 @@ body {
 
 .modal-close:hover { background: var(--trai-hover); color: var(--trai-ink); }
 
-.modal-card {
-    display: flow-root;
-    margin: 0;
-    padding: 0;
-    color: var(--trai-ink);
-    font-size: 14px;
-    line-height: 1.65;
-}
-
-.modal-card h2 {
-    margin: 0 0 4px;
-    color: var(--trai-ink);
-    font-size: 21px;
-    font-weight: 650;
-    line-height: 1.3;
-    letter-spacing: -.025em;
-}
-
-.modal-card p { margin: 0; text-align: left; }
-.modal-card img {
-    float: left;
-    width: 64px;
-    height: auto;
-    margin: 3px 16px 8px 0;
-}
-.modal-action-card { text-align: center; }
-.learn-more { text-underline-offset: 3px; }
-
 /* 07 — Login and message popups ----------------------------------------- */
 #login_email, #login_password {
     text-decoration: underline;
@@ -565,30 +512,10 @@ body {
 
 #login label { display: block; color: var(--trai-muted); font-size: 13px; margin-bottom: 5px; }
 #login .login-field { margin-bottom: 16px; }
-#login .login-benefits { text-align: left; margin: 0 0 20px; }
 #login .buttons { margin-top: 20px; }
-#login .buttons, #index_message .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-}
-#login .buttons .button, #index_message .buttons .button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    float: none;
-    margin: 0 !important;
-    border-radius: var(--trai-radius-sm);
-}
-
 /* 08 — Filters ------------------------------------------------------------ */
 .header .filters { padding-top: 8px; }
 
-.dashboard-wrapper { height: min(60dvh, 540px); }
-.dashboard { height: inherit; display: flex; flex-direction: column; min-height: 0; }
 .filter-dashboard { flex: 1; min-height: 0; overflow-y: auto; }
 .dashboard-description { color: var(--trai-muted); margin-bottom: 16px; font-size: 14px; }
 
@@ -618,34 +545,6 @@ body {
     opacity: 1;
 }
 
-.filters .captionValue {
-    margin: 0 2px;
-    color: var(--trai-ink);
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-}
-.filters .captionValue::after { content: ","; }
-.filters .captionValue:last-child::after { content: ""; }
-
-.filter-options {
-    position: absolute;
-    display: block;
-    box-sizing: border-box;
-    min-width: 160px;
-    max-width: calc(100vw - 32px);
-    max-height: min(400px, 60vh);
-    padding: 5px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--trai-line);
-    border-radius: var(--trai-radius);
-    background: var(--trai-surface);
-    color: var(--trai-ink);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .10);
-    z-index: 999;
-}
-.filter-options.hidden { visibility: hidden; }
-
 .filter-option, .filter-optgroup {
     display: block;
     border-radius: 4px;
@@ -658,12 +557,6 @@ body {
 }
 .filter-optgroup { padding: 8px 10px 5px; font-weight: 600; text-decoration: none; }
 .filter-option { padding: 7px 10px 7px 22px; }
-.filter-option.active::before, .filter-optgroup.active::before {
-    content: "✓ ";
-    color: var(--trai-accent);
-    font-weight: 700;
-}
-.filter-option.active, .filter-optgroup.active { color: var(--trai-accent); }
 .filter-option:hover, .filter-optgroup:hover { background: var(--trai-hover); box-shadow: none; }
 
 .info-input {
@@ -718,51 +611,6 @@ body {
 }
 .remove-filter:hover { background: var(--trai-hover); color: var(--trai-danger); }
 
-#filter-select {
-    box-sizing: border-box;
-    max-width: 100%;
-    min-height: 36px;
-    padding: 6px 10px;
-    margin-top: 8px;
-    border: 1px solid var(--trai-line);
-    border-radius: var(--trai-radius-sm);
-    background: var(--trai-surface);
-    color: var(--trai-ink);
-    font-size: 14px;
-}
-
-#filters .modal__content, #edit-filter .modal__content { padding: 44px 24px 24px; }
-#filters .modal__content h1, #edit-filter .modal__content h1 {
-    margin: 0 0 16px;
-    color: var(--trai-ink);
-    font-size: 24px;
-    font-weight: 650;
-    line-height: 1.25;
-    letter-spacing: -.025em;
-}
-
-#filters .filter-done, #filters .filter-cancel,
-#edit-filter .filter-done, #edit-filter .filter-cancel {
-    min-height: 36px;
-    margin: 16px 6px 0 0;
-    padding: 8px 14px;
-    border: 1px solid var(--trai-line) !important;
-    border-radius: var(--trai-radius-sm);
-    background-color: transparent;
-    color: var(--trai-ink);
-    font-size: 14px;
-    font-weight: 550;
-    line-height: 1.4;
-    cursor: pointer;
-    transition: background var(--trai-speed), border-color var(--trai-speed);
-}
-#filters .filter-done, #edit-filter .filter-done {
-    color: var(--trai-accent);
-    border-color: var(--trai-accent) !important;
-}
-#filters .filter-cancel:hover, #edit-filter .filter-cancel:hover,
-#filters .filter-done:hover, #edit-filter .filter-done:hover { background: var(--trai-hover); }
-
 /* 09 — Footer and miscellaneous ----------------------------------------- */
 .footer_section {
     border-top: 1px solid var(--trai-line);
@@ -813,26 +661,7 @@ body {
         width: 100%;
         min-width: 0;
     }
-    /* Only About becomes icon-only. Keep its label accessible. */
-    .header #whats-this {
-        position: relative;
-        flex: 0 0 auto;
-        width: 32px;
-        padding: 6px;
-    }
-    .header #whats-this > span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
     .modal__dialog { width: 95%; }
-    .modal-card img { width: 46px; margin-right: 12px; }
-    .modal-card h2 { font-size: 19px; }
 }
 
 @media (max-width: 799px) {
@@ -862,7 +691,6 @@ body {
     }
     .header .header_actions > .button > span { min-width: 0; }
     .header .header_actions > .button > i { flex: 0 0 auto; }
-    .header #whats-this { flex: 0 0 30px; width: 30px; }
     #topic, #login input[type="text"], #login input[type="password"],
     #login input[type="email"] { font-size: 16px; }
     .search_section { margin-top: 8px; padding-bottom: 20px; }
@@ -876,15 +704,13 @@ body {
         padding: 44px 18px 20px;
         border-radius: var(--trai-radius);
     }
-    .dashboard-wrapper { height: 56dvh; }
-    .filter { min-height: 36px; }
+.filter { min-height: 36px; }
 }
 
 @media (max-width: 380px) {
     .header .header_top { column-gap: 4px; }
     .header .header_actions { gap: 2px; }
     .header .header_actions > .button { padding: 5px 4px; }
-    .header #whats-this { flex-basis: 26px; width: 26px; }
 }
 
 @media (max-width: 559px) {
@@ -906,7 +732,7 @@ body {
 /* 11 — Repository landing / browse mode --------------------------------- */
 .trai-index-page [hidden] { display: none !important; }
 .trai-index-page[data-index-view="landing"] #resultsTable { display: none !important; }
-#model-browse-intro { color: var(--trai-muted); font-size: 15px; line-height: 1.65; margin: 0 0 24px; }
+#model-browse-intro { color: var(--trai-muted); font-size: 15px; line-height: 1.5; margin: 0 0 16px; }
 .model-category-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -920,7 +746,7 @@ body {
     min-width: 0;
     width: 100%;
     min-height: 50px;
-    padding: 20px 8px;
+    padding: 10px 8px;
     margin: 0;
     border: 1px solid var(--trai-surface);
     border-radius: var(--trai-radius);
@@ -950,11 +776,6 @@ body {
 /* 12 — Instant filter dialog and tabbed properties ---------------------- */
 #filters, #filters .modal__content { transition: none !important; animation: none !important; transform: none !important; }
 #filters .modal__content { padding: 24px; }
-#filters .modal__content h1 { margin: 0 40px 16px 0; }
-#filters .modal-close.filter-cancel {
-    display: grid; place-items: center; width: 32px; height: 32px;
-    min-height: 0; padding: 0; margin: 12px; font-size: 16px;
-}
 #filters .filter-tabs {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px; padding: 4px; border: 1px solid var(--trai-line);
@@ -1005,9 +826,6 @@ body {
 }
 #filters .filter-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--trai-line); padding-top: 12px; }
 #filters .filter-dialog-actions > div { display: flex; gap: 8px; margin-left: auto; }
-#filters .filter-dialog-actions .filter-done, #filters .filter-dialog-actions .filter-cancel { margin: 0; }
-#filter-clear, #filters .filter-retry { background: transparent; color: var(--trai-muted); font: inherit; font-size: 13px; padding: 8px 0; margin: 0; border: 0; cursor: pointer; }
-#filter-clear:hover, #filters .filter-retry:hover { color: var(--trai-ink); text-decoration: underline; }
 .header .filters.filters-empty { display: none; }
 .header .filters .active-filter { padding: 0 4px 0 0; overflow: hidden; }
 .filter-chip-edit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 6px 8px; border: 0; background: transparent; color: var(--trai-ink); font: inherit; text-align: left; cursor: pointer; }
@@ -1023,7 +841,6 @@ body {
     .model-category-grid { grid-template-columns: minmax(0, 1fr); }
     #filters .modal__content { padding: 16px; }
     #filters .filter-tab-panels { height: min(390px, 48dvh); }
-    #filters .filter-dialog-actions .filter-done, #filters .filter-dialog-actions .filter-cancel { padding: 8px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .model-category { transition: none; } }
 
@@ -1083,6 +900,7 @@ body {
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
+    width: 100%;
 }
 .trai-index-page :is(#login, #index_message) .popup_content .buttons button,
 .trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]) {
@@ -1123,8 +941,7 @@ body {
     text-decoration: none !important;
 }
 .trai-index-page :is(#login, #index_message) .popup_content .buttons button:focus-visible,
-.trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]):focus-visible,
-.trai-index-page #help .modal__content .modal-close:focus-visible {
+.trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]):focus-visible {
     outline: 2px solid var(--trai-accent);
     outline-offset: 2px;
 }
@@ -1132,27 +949,6 @@ body {
 .trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]):disabled {
     opacity: .5;
     cursor: default;
-}
-/* The About close control uses the same outline and hover surface, but
-   retains its compact square shape as an icon-only action. */
-.trai-index-page #help .modal__content .modal-close {
-    box-sizing: border-box;
-    display: grid !important;
-    place-items: center;
-    width: 32px !important;
-    height: 32px !important;
-    min-height: 0 !important;
-    margin: 12px !important;
-    padding: 0 !important;
-    border: 1px solid var(--trai-line) !important;
-    border-radius: var(--trai-radius-sm) !important;
-    background: var(--trai-surface) !important;
-    color: var(--trai-muted) !important;
-    box-shadow: none !important;
-}
-.trai-index-page #help .modal__content .modal-close:hover {
-    background: var(--trai-hover) !important;
-    color: var(--trai-ink) !important;
 }
 .trai-index-page #login .popup_content #login-error {
     text-align: left !important;
@@ -1167,8 +963,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
     .trai-index-page :is(#login, #index_message) .popup_content .buttons button,
-    .trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]),
-    .trai-index-page #help .modal__content .modal-close {
+    .trai-index-page :is(#filters, #edit-filter) .modal__content :is(.filter-done, .filter-cancel, .filter-retry, button[id="filter-clear"]) {
         transition: none !important;
     }
 }
@@ -1217,4 +1012,87 @@ body {
     line-height: 1.65;
     text-align: center;
     overflow-wrap: anywhere;
+}
+
+/* 16 — Compact inline introduction and Handbook link ------------------- */
+.trai-index-page .header .header_actions > #whats-this {
+    text-decoration: none;
+}
+/* Let the introduction occupy the full available content width, rather
+   than inherit a narrower reading-column width from shared styles. */
+.trai-index-page[data-index-view="landing"] .search,
+#model-browse {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+#model-browse .model-browse-info {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0 0 22px;
+    padding: 20px;
+    box-sizing: border-box;
+    text-align: left;
+    border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius);
+    background: color-mix(in srgb, var(--trai-info) 5%, var(--trai-surface));
+}
+#model-browse .browse-info-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(35%, 300px));
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+#model-browse .browse-info-item > img {
+    display: block;
+    width: 100%;
+    height: 0;
+    min-height: 100%;
+    object-fit: contain;
+    margin: 0;
+    float: none;
+}
+#model-browse .browse-info-item > div {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+#model-browse .browse-info-item h2,
+#model-browse .browse-info-item p {
+    width: auto;
+    max-width: none;
+    white-space: normal;
+}
+#model-browse .browse-info-item h2 {
+    margin: 0 0 3px;
+    color: var(--trai-ink);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -.015em;
+    text-align: left;
+}
+#model-browse .browse-info-item p {
+    margin: 0;
+    color: var(--trai-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+    #model-browse .model-browse-info {
+        margin-bottom: 18px;
+        padding: 14px;
+    }
+    #model-browse .browse-info-item {
+        grid-template-columns: minmax(0, 1fr) minmax(0, min(30%, 240px));
+    }
+    #model-browse .browse-info-item h2 { font-size: 15px; }
 }
