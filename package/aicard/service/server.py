@@ -885,7 +885,7 @@ def serve(
             json_data = request.get_json()
             exists(isinstance(json_data, dict), "Can only send a dict of data and message update model card fields.")
             if creator != found.creator:
-                if creator==admin_username and field_name=="overview" and data_name=="version":
+                if creator==admin_username and field_name=="overview" and data_name=="version" and json_data.get("value")=="":
                     # THE ADMINISTRATOR CAN UNPUBLISH ANYTHING, THOUGH THE INTERFACE FOCUSES ONLY ON REPORTED
                     # STUFF, BECAUSE IT'S MORE TRACTABLE AS AN INTERFACE AND THE ADMIN CAN REPORT THEM FIRST
                     # AND UNPUBLISH FROM THE ADMIN CONSOLE - THE REPORT MESSAGE CAN BE ADDED THERE
