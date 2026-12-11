@@ -6,36 +6,28 @@ $(function () {
     let confirmationFocus = null;
     const mutationButtons = '.pending-btn,.delete-btn,.card-delete-btn,.unpublish-btn,.resolve-btn,#delete-all-drafts';
     const auth = () => ({Authorization: 'Bearer ' + token});
-    const getAccount = () => $.ajax({url:'/transparency/users', dataType:'json', headers:auth()});
+    const getAccount = () => $.ajax({url:'/transparency/users', dataType:'json', cache:false, headers:auth()});
     const cardUrl = id => '/transparency/card/' + encodeURIComponent(id);
     const sameId = (a,b) => String(a) === String(b);
     const ownCards = data => Array.isArray(data?.cards) ? data.cards : [];
-    // The account list is a candidate list only, including for administrators.
-    // Unknown ownership is never sufficient to authorize a DELETE.
+    // response.cards is the authenticated user's card list; response.reported
+    // is a separate list and must never be used as a bulk-delete source.
+    // Match the exact flags used by the original account row renderer.
     const currentUsername = () => typeof loggedUser === 'string' ? loggedUser : '';
-    const isOwnDraft = card => card.id != null && card.id !== '' && !card.desc && !card.working &&
-        (card.creator == null || (currentUsername() !== '' && card.creator === currentUsername()));
-    const eligibleDrafts = data => [...new Map(ownCards(data).filter(isOwnDraft).map(card => [String(card.id),card])).values()];
-    // Verify each confirmed ID individually, immediately before deleting it.
-    // The full-card response exposes creator, description and overview/version.
-    // The existing model-card code treats an empty job object and empty lock
-    // string as idle. Fail closed if a response is missing or unexpected.
+    const isDraft = card => !card.desc;
+    const isProcessing = card => !!card.working;
+    const isEligibleDraft = card => card && card.id != null && card.id !== '' &&
+        isDraft(card) && !isProcessing(card);
+    function eligibleDrafts(data) {
+        return [...new Map(ownCards(data).filter(isEligibleDraft)
+            .map(card => [String(card.id), card])).values()];
+    }
+    // Recheck the account summary immediately before each DELETE. Do not fetch
+    // the full card or its job/lock endpoints: those are unnecessary here.
     async function verifyDraft(id, owner) {
-        if (!owner || currentUsername() !== owner) return false;
+        if (currentUsername() !== owner) return false;
         const latest = await getAccount();
-        if (!eligibleDrafts(latest).some(card => sameId(card.id, id))) return false;
-        const detail = await $.ajax({url:cardUrl(id), dataType:'json', headers:auth()});
-        if (detail?.creator !== owner || !Array.isArray(detail.data)) return false;
-        if (detail.id != null && !sameId(detail.id, id)) return false;
-        if (detail.description || detail.working) return false;
-        const sections = detail.data.filter(section => section.name === 'overview');
-        if (sections.length !== 1 || !Array.isArray(sections[0].value)) return false;
-        const versions = sections[0].value.filter(field => field.name === 'version');
-        if (versions.length !== 1 || versions[0].value !== '') return false;
-        const job = await $.ajax({url:'/transparency/job/'+encodeURIComponent(id), dataType:'json', headers:auth()});
-        if (!job || typeof job !== 'object' || Array.isArray(job) || Object.keys(job).length !== 0) return false;
-        const lock = await $.ajax({url:cardUrl(id)+'/locked', dataType:'json', headers:auth()});
-        return lock === '' && currentUsername() === owner;
+        return currentUsername() === owner && eligibleDrafts(latest).some(card => sameId(card.id, id));
     }
     function feedback(message, error = false) {
         $('#account-feedback').text(message).toggleClass('is-error',error).prop('hidden',!message);
@@ -63,14 +55,14 @@ $(function () {
         const $main = $('<div class="account-row-main">');
         if (!reported) $main.append($('<span class="counter">').text((index+1)+'.'));
         $main.append($('<span class="username">').append($('<a>', {href:'/transparency/model_card.html?id='+encodeURIComponent(card.id)}).text(card.name)));
-        if (card.working) $main.append($('<span class="account-muted">').text('An agent is working on this'));
+        if (isProcessing(card)) $main.append($('<span class="account-muted">').text('An agent is working on this'));
         const $actions = $('<div class="account-row-actions">');
         const attrs = {'data-card':card.id};
         if (card.report_count) $actions.append(button(card.report_count+' reports','fa-flag','show-reports-btn error',{...attrs,'data-cardname':[card.name,card.desc].filter(Boolean).join(' ')}));
         if (typeof loggedUserIsAdmin !== 'undefined' && loggedUserIsAdmin && card.report_count) $actions.append(button('Close reports','fa-check','resolve-btn success',attrs));
-        if (!card.desc) $actions.append($('<span class="placeholder">').text('DRAFT'));
-        if (card.desc && !card.working) $actions.append(button('Unpublish: '+card.desc,'fa-undo','unpublish-btn warning',attrs));
-        if (!card.working) $actions.append(button('Delete','fa-trash','card-delete-btn error',attrs));
+        if (isDraft(card)) $actions.append($('<span class="placeholder">').text('DRAFT'));
+        if (!isDraft(card) && !isProcessing(card)) $actions.append(button('Unpublish: '+card.desc,'fa-undo','unpublish-btn warning',attrs));
+        if (!isProcessing(card)) $actions.append(button('Delete','fa-trash','card-delete-btn error',attrs));
         return $('<div class="card account-row">').attr({'data-card':card.id,'data-row-key':(reported?'reported:':'card:')+card.id}).append($main,$actions);
     }
     function preserveScroll(render) {
@@ -181,12 +173,43 @@ $(function () {
             setBusy(busy);
         });
     }
+    // Restore the original unpublish reload lifecycle, with one-use scroll
+    // restoration after the asynchronous account list has been rendered.
+    const unpublishScrollKey = 'trai:account:unpublish-scroll:' + location.pathname + location.search;
+    let pendingUnpublishScroll = null;
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(unpublishScrollKey) || 'null');
+        sessionStorage.removeItem(unpublishScrollKey);
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) &&
+            Number.isFinite(saved.time) && Date.now() - saved.time >= 0 &&
+            Date.now() - saved.time < 300000) pendingUnpublishScroll = saved;
+    } catch { /* Browser scroll restoration is the fallback. */ }
+
+    function reloadAfterUnpublish() {
+        try {
+            sessionStorage.setItem(unpublishScrollKey, JSON.stringify({
+                x: window.scrollX, y: window.scrollY, time: Date.now()
+            }));
+        } catch { /* Reload even if sessionStorage is unavailable. */ }
+        location.reload();
+    }
+
+    function restoreUnpublishScroll() {
+        if (!pendingUnpublishScroll) return;
+        const {x, y} = pendingUnpublishScroll;
+        pendingUnpublishScroll = null;
+        requestAnimationFrame(() => window.scrollTo({left:x, top:y, behavior:'instant'}));
+    }
+
     async function fetchData() {
         if (busy || confirming) return;
         const generation = ++fetchGeneration;
         try {
             const data = await getAccount();
-            if (generation === fetchGeneration && !busy && !confirming) update_resources(data);
+            if (generation === fetchGeneration && !busy && !confirming) {
+                update_resources(data);
+                restoreUnpublishScroll();
+            }
         } catch (error) {
             if (generation === fetchGeneration && !busy && !confirming) {
                 $('#loading').hide(); feedback(errorText(error,'Could not load account data.'),true);
@@ -245,8 +268,24 @@ $(function () {
         runMutation(()=>deleteCard(id),'Card deleted.','Failed to delete card',data=>removeCard(data,id));
     });
     $(document).on('click','.unpublish-btn',function(){
-        const id=this.dataset.card;
-        runMutation(()=>$.ajax({url:cardUrl(id)+'/overview/version',method:'PUT',contentType:'application/json',data:JSON.stringify({value:'',message:'Unpublished'}),headers:auth()}),'Card unpublished.','Failed to unpublish card',data=>updateCard(data,id,{desc:''}));
+        if (busy || confirming) return;
+        const id = this.dataset.card;
+        ++fetchGeneration;
+        setBusy(true);
+        // Preserve the original unpublish request and success lifecycle:
+        // no local version patch, card/lock request or account refresh before reload.
+        $.ajax({
+            url: cardUrl(id) + '/overview/version',
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify({value: '', message: 'Unpublished'}),
+            headers: auth(),
+            success: reloadAfterUnpublish,
+            error: function(xhr) {
+                feedback(errorText(xhr,'Failed to unpublish card'),true);
+                setBusy(false);
+            }
+        });
     });
     $(document).on('click','.resolve-btn',function(){
         const id=this.dataset.card;
@@ -269,13 +308,28 @@ $(function () {
         if(confirmationFocus?.isConnected) confirmationFocus.focus({preventScroll:true});
         confirmationFocus=null;
     }
-    function openDraftDialog(e) {
+    async function openDraftDialog(e) {
         e.preventDefault(); e.stopPropagation();
         if(busy||confirming)return;
-        confirmedIds=currentUsername() ? eligibleDrafts(snapshot).map(card=>String(card.id)) : [];
-        confirming=true;++fetchGeneration;confirmationFocus=this;
+        // Refresh before asking for confirmation so recently completed jobs
+        // are included and cards that have just started processing are not.
+        const trigger = this;
+        ++fetchGeneration;
+        setBusy(true);
+        try {
+            const fresh = await getAccount();
+            update_resources(fresh);
+            confirmedIds = eligibleDrafts(fresh).map(card=>String(card.id));
+        } catch(error) {
+            feedback(errorText(error,'Could not load the current drafts. Please try again.'),true);
+            setBusy(false);
+            return;
+        }
+        setBusy(false);
+        confirming=true;
+        confirmationFocus=document.getElementById('delete-all-drafts') || trigger;
         $('#delete-drafts-description').text(confirmedIds.length
-            ? `Delete ${confirmedIds.length} draft${confirmedIds.length===1?'':'s'}?`
+            ? `Permanently delete ${confirmedIds.length} of your unpublished draft${confirmedIds.length===1?'':'s'}? Drafts being processed will be skipped.`
             : 'There are no drafts that are not being worked on by an agent.');
         $('#delete-drafts-progress').empty().prop('hidden',true);
         $('#confirm-delete-drafts').prop('disabled',!confirmedIds.length);
@@ -321,8 +375,8 @@ $(function () {
                 }
             }
             const message=`Deleted ${deleted} draft${deleted===1?'':'s'}.${skipped?' '+skipped+' skipped (no longer eligible).':''}${failed?' '+failed+' failed; these can be retried.':''}`;
-            feedback(message,failed>0);
             resultMessage=message+(failed && resultMessage?' '+resultMessage:'');
+            feedback(resultMessage,failed>0);
             try{update_resources(await getAccount());}
             catch{update_resources(fresh);resultMessage+=' Could not refresh the account list.';feedback(resultMessage,true);}
         }catch(error){resultMessage=errorText(error,'Could not verify the current drafts. No deletion started.');feedback(resultMessage,true);}
@@ -332,8 +386,10 @@ $(function () {
             $('#confirm-delete-drafts').prop('disabled',true);
             $('#cancel-delete-drafts').prop('disabled',false).html('<i class="fa-solid fa-xmark" aria-hidden="true"></i> Close');
             $progress.text(resultMessage || 'Finished.');
-            // Keep the result visible until the user dismisses it, even on failure.
-            document.getElementById('cancel-delete-drafts').focus({preventScroll:true});
+            // Results remain in account-feedback; close the dialog automatically.
+            // The refreshed account list may have replaced the original trigger.
+            confirmationFocus = document.getElementById('delete-all-drafts') || confirmationFocus;
+            closeDraftDialog();
         }
     });
     $('#password-open-btn').click(()=>{
