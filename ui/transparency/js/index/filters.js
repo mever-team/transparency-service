@@ -1,6 +1,6 @@
 /* Transparent AI — repository browsing and filters.
  * Existing backend: POST /transparency/cards, grouped GET option lists.
- * Only the two new property contracts below are provisional. */
+ * Property filters use raw parameter counts and the energy scale. */
 $(function () {
     'use strict';
     const $topic = $('#topic');
@@ -25,13 +25,13 @@ $(function () {
     let cardTemplate = null;
     const countFormat = new Intl.NumberFormat();
 
-    // Confirm these two keys, comparison directions and units with the backend.
+    // Eco score = 100 - energy / 2, so a minimum eco score becomes a maximum energy.
     // Existing task/type arrays and info (percent string) remain unchanged.
     function propertyPayload(state) {
         const properties = {};
         if (state.info > 0) properties.info = String(state.info);
-        if (state.eco > 0) properties.eco = String(state.eco); // minimum eco score, 0–100
-        if (state.parameters !== '') properties.parameters = String(state.parameters); // maximum raw count
+        if (state.eco > 0) properties.energy = (100 - Number(state.eco)) * 2; // maximum energy, 0–200
+        if (state.parameters !== '') properties.parameters = Number(state.parameters); // maximum raw count
         return properties;
     }
     function payload() {

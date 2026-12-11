@@ -28,7 +28,7 @@
                     <div class="header_search">
                         <span class="search_input">
                             <i class="fa-solid fa-magnifying-glass search_icon" aria-hidden="true"></i>
-                            <input placeholder="Search models or text…" type="text" id="topic" aria-label="Search for model name or text" autocomplete="off">
+                            <input placeholder="Search for a model or add a filter…" type="text" id="topic" aria-label="Search for model name or text" autocomplete="off">
                             <button type="button" id="search-filter-btn" class="search_filter_button" title="Search filters" aria-label="Search filters" aria-controls="filters" aria-haspopup="dialog" aria-expanded="false" disabled>
                                 <i class="fa-solid fa-sliders" aria-hidden="true"></i>
                             </button>
@@ -175,13 +175,13 @@
                         <input type="range" id="filter-info" class="info-input" min="0" max="100" step="1" value="0">
                         <div class="filter-range-labels"><span>Any</span><span>100%</span></div>
                     </div>
-                    <div class="filter-property">
+                    <div class="filter-property" style="display: none">
                         <label for="filter-eco">Eco <output id="filter-eco-value" for="filter-eco">Any</output></label>
                         <p>Minimum eco score. Only applicable to locally hosted models.</p>
                         <input type="range" id="filter-eco" class="info-input" min="0" max="100" step="1" value="0">
                         <div class="filter-range-labels"><span>Any</span><span>100%</span></div>
                     </div>
-                    <div class="filter-property">
+                    <div class="filter-property" style="display: none">
                         <label for="filter-parameters">Number of parameters</label>
                         <p>Maximum model size. Leave empty for any size.</p>
                         <div class="filter-parameter-inputs">
