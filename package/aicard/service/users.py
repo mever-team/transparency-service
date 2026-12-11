@@ -70,10 +70,7 @@ def _ensure_db_integrity(db_path: str, logger):
     shutil.copy2(str(p), str(backup))
     logger.warn(f"Corrupted database backed up to: {backup}")
     if not shutil.which("sqlite3"):
-        raise RuntimeError(
-            "sqlite3 CLI not found — cannot attempt recovery. "
-            f"Corrupted database backed up at {backup}."
-        )
+        raise RuntimeError(f"sqlite3 CLI not found — cannot attempt recovery. Corrupted database backed up at {backup}.")
     recovered = p.with_suffix(".recovered.db")
     try:
         recover_sql = subprocess.run(
@@ -85,15 +82,12 @@ def _ensure_db_integrity(db_path: str, logger):
         result = subprocess.run(["sqlite3", str(recovered)], input=recover_sql.stdout, capture_output=True, text=True)
         if result.returncode != 0:
             raise RuntimeError(f"Failed to import recovered SQL: {result.stderr}")
-    except Exception as e:
-        raise RuntimeError(f"[DB] Recovery failed. Corrupted database saved at {backup}. Error: {e}")
+    except Exception as e: raise RuntimeError(f"[DB] Recovery failed. Corrupted database saved at {backup}. Error: {e}")
     try:
         with sqlite3.connect(str(recovered), timeout=5) as probe:
             result = probe.execute("PRAGMA integrity_check").fetchone()
-            if not result or result[0] != "ok":
-                raise RuntimeError(f"Recovered database failed integrity check: {result}")
-    except sqlite3.DatabaseError as e:
-        raise RuntimeError(f"[DB] Recovered database is unreadable: {e}")
+            if not result or result[0] != "ok": raise RuntimeError(f"Recovered database failed integrity check: {result}")
+    except sqlite3.DatabaseError as e: raise RuntimeError(f"[DB] Recovered database is unreadable: {e}")
 
     with sqlite3.connect(str(p), timeout=10) as conn:
         result = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
@@ -329,32 +323,20 @@ class UserDB:
 
     def _ensure_fts_integrity(self, conn, logger):
         try:
-            conn.execute("""
-                INSERT INTO cards_fts(cards_fts, rank)
-                VALUES('integrity-check', 1)
-            """)
+            conn.execute("INSERT INTO cards_fts(cards_fts, rank) VALUES('integrity-check', 1)")
             logger.ok("FTS5 index integrity verified.")
         except sqlite3.DatabaseError as e:
             logger.warn(f"FTS5 index integrity check failed: {e}")
             logger.warn("Attempting to rebuild FTS5 index...")
             try:
                 conn.rollback()
-                conn.execute("""
-                    INSERT INTO cards_fts(cards_fts)
-                    VALUES('rebuild')
-                """)
+                conn.execute("INSERT INTO cards_fts(cards_fts) VALUES('rebuild')")
                 conn.commit()
-                conn.execute("""
-                    INSERT INTO cards_fts(cards_fts, rank)
-                    VALUES('integrity-check', 1)
-                """)
+                conn.execute("INSERT INTO cards_fts(cards_fts, rank) VALUES('integrity-check', 1)")
                 logger.ok("FTS5 index successfully rebuilt.")
             except sqlite3.DatabaseError as recovery_error:
                 conn.rollback()
-                raise RuntimeError(
-                    "FTS5 index recovery failed: "
-                    f"{recovery_error}"
-                ) from recovery_error
+                raise RuntimeError(f"FTS5 index recovery failed: {recovery_error}") from recovery_error
 
 
     def find_user(self, table: str, username: str):

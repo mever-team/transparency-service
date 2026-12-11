@@ -43,7 +43,8 @@ for model_id in tqdm(missing_models):
     p = urlparse(url)
     if p.scheme not in ("http", "https") or not p.netloc: raise Exception("Invalid url format")
     r = requests.get(url, timeout=matcher.external_get_timeout_sec)
-    r.raise_for_status()
+    try: r.raise_for_status()
+    except: continue
     url = r.url
     text = r.text
     if not urlparse(url).path.lower().endswith((".md", ".markdown")):

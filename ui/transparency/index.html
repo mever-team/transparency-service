@@ -4,46 +4,53 @@
     <title>TrAI</title>
     <meta charset="utf-8">
     <meta name="description" content="Transparency services for AI models">
-    <meta name="robots" content="index, follow"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="index, follow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="author" content="mever">
-<!--    the following is a redeclaration early so that header elements are properly hidden beforehand if the page is slow to load-->
     <style>.hidden { display:none!important; }</style>
-    <link rel="shortcut icon" href="img/favicon.png"/>
+    <link rel="shortcut icon" href="img/favicon.png">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css">
     <link rel="stylesheet" href="css/themes.css">
-    <link rel="stylesheet" href="css/foundation.css"/>
-    <link rel="stylesheet" href="css/normalize.css"/>
-    <link rel="stylesheet" href="css/index.css"/>
+    <link rel="stylesheet" href="css/foundation.css">
+    <link rel="stylesheet" href="css/normalize.css">
+    <link rel="stylesheet" href="css/index.css">
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="js/shellui.js"></script>
-
 </head>
-<body>
+<body class="trai-index-page" data-index-view="landing">
 <script src="js/themes.js"></script>
 <section class="header">
     <div class="row bigWidth">
         <div class="small-12 medium-12 large-12 columns">
             <div class="header_wrapper">
-                <div id="service-logo">Transparent AI</div>
-                <p id="whats-this"   class="button modal__trigger" data-modal="#help"><i class="fa-solid fa-question"></i>&nbsp;&nbsp;About</p>
-                <p id="login-btn"    class="hidden success button"><i class="fa-solid fa-lock"></i>&nbsp;&nbsp;Login / Register</p>
-                <p id="account-btn"  class="hidden button"><i class="fa-solid fa-user"></i>&nbsp;&nbsp;<span id="account-name">Account</span></p>
-                <p id="new_card"     class="hidden button"><i class="fa-solid fa-pen-to-square"></i>&nbsp;&nbsp;New</p>
-                <p id="login-name"   style="hidden warning button"></p>
-                <span class="search_input">
-                    <input placeholder="Search for model name or text." type="text" id="topic">
-                </span>
-                <p id="total-count" style="color: var(--text-secondary)"></p>
+                <div class="header_top">
+                    <div id="service-logo"><a href="index.html" aria-label="Transparent AI — Home" title="Home">Transparent AI</a></div>
+                    <div class="header_search">
+                        <span class="search_input">
+                            <i class="fa-solid fa-magnifying-glass search_icon" aria-hidden="true"></i>
+                            <input placeholder="Search for a model or add a filter…" type="text" id="topic" aria-label="Search for model name or text" autocomplete="off">
+                            <button type="button" id="search-filter-btn" class="search_filter_button" title="Search filters" aria-label="Search filters" aria-controls="filters" aria-haspopup="dialog" aria-expanded="false" disabled>
+                                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                            </button>
+                        </span>
+                    </div>
+                    <div class="header_actions">
+                        <p id="whats-this" title="About" aria-label="About" class="button modal__trigger" data-modal="#help"><i class="fa-solid fa-question" aria-hidden="true"></i><span>About</span></p>
+                        <p id="login-btn" class="hidden success button"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Create and edit</span></p>
+                        <p id="account-btn" class="hidden button"><i class="fa-solid fa-user" aria-hidden="true"></i><span id="account-name">Account</span></p>
+                        <p id="new_card" class="hidden button"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>New model</span></p>
+                        <p id="login-name" class="hidden warning button"></p>
+                    </div>
+                </div>
+                <!-- Hidden compatibility target for existing main.js. -->
+                <div class="results_summary" hidden><p id="total-count"></p></div>
             </div>
-
         </div>
     </div>
-
+    <!-- Keep the original filter insertion point for filters.js and active filter chips. -->
     <div class="filters">
         <div class="row bigWidth">
-            <div class="small-12 medium-12 large-12 columns">
-            </div>
+            <div class="small-12 medium-12 large-12 columns"></div>
         </div>
     </div>
 </section>
@@ -56,18 +63,25 @@
                     <div class="main_search_wrapper_results">
                         <div class="loading-overlay" id="loading"><div class="spinner"></div><p>Loading...</p></div>
                     </div>
-                    <table id="resultsTable"><tbody></tbody></table>
+                    <section id="model-browse" aria-label="Model categories">
+                        <p id="model-browse-intro" aria-live="polite">Looking for a specific task?</p>
+                        <div id="model-category-grid" class="model-category-grid">
+                            <button type="button" class="model-category" data-show-all><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>All models</span><i class="fa-solid fa-chevron-right category-arrow" aria-hidden="true"></i></button>
+                        </div>
+                        <p id="category-status" role="status"></p>
+                    </section>
+                    <p id="search-error" role="alert" hidden></p>
+                    <table id="resultsTable" hidden><tbody></tbody></table>
                 </div>
             </div>
         </div>
     </div>
 </main>
 
-
 <section data-hide-in-iframe class="footer_section">
     <div class="row bigWidth footer_section_icons">
-        <img class="footer_section_logo" alt="The logo of the Horizon Europe project AI-CODE" src="img/logo_og.png">
-        <img class="footer_section_eu" alt="Funded by the European Union" src="img/logo_FoundedbyEU_black.png">
+        <img class="footer_section_logo" src="img/logo_og.png" alt="Project logo">
+        <img class="footer_section_eu" src="img/logo_FoundedbyEU_black.png" alt="Funded by the European Union">
     </div>
     <div class="row bigWidth footer_section_text">
         Empowering media professionals against disinformation.
@@ -78,34 +92,27 @@
 
 <div id="login" class="popup">
     <div class="popup_content">
-        <h2 class="success title">Login</h2>
-        <ul style="text-align:left;margin-bottom:40px"><li>Create and edit model cards.</li><li>Aid by assistants.</li><li>Python integration.</li></ul>
+        <h2 class="success title">Enter as a creator and <a href="handbook.html#creators" target="_blank">more</a></h2>
         <p id="login-error" class="error"></p>
-        <label for="username">Username</label><br />
-        <input type="text" id="username" name="username" /><br><br>
-        <br />
+        <div class="login-field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username">
+        </div>
         <div id="password_label">
-            <label for="password">Password for current users</label>
-            <input type="password" id="password" name="password" />
-            <p id="login_password">
-                <span class="learn-more"><a href="handbook.html#creators" target="_blank" style="float:left">Learn more</a></span>
-                Login/register with email?</p>
+            <label for="password"><span style="float: left">Password</span>
+            <span id="login_password">Register, forgot, or never set password?</span></label>
+            <input type="password" id="password" name="password" autocomplete="current-password">
         </div>
         <div id="email_label" style="display: none;">
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" />
-            <p id="login_email">
-                <span class="learn-more"><a href="handbook.html#creators" target="_blank" style="float:left">Learn more</a></span>
-                Login with password?</p>
+            <label for="email"><span style="float: left">Email to send login link</span> <span id="login_email">Have a password instead?</span></label>
+            <input type="email" id="email" name="email" autocomplete="email">
         </div>
-        <br><br>
         <div class="buttons">
-            <button id="login-confirm-btn" class="success button"><i class="fa-solid fa-lock"></i>&nbsp;&nbsp;Login</button>
-            <button class="button" id="cancel-login-btn"><i class="fa-solid fa-cancel"></i>&nbsp;&nbsp;Cancel</button>
+            <button id="login-confirm-btn" type="button" class="button"><i class="fa-solid fa-lock"></i>&nbsp;&nbsp;Enter</button>
+            <button type="button" class="button" id="cancel-login-btn"><i class="fa-solid fa-cancel"></i>&nbsp;&nbsp;Cancel</button>
         </div>
     </div>
 </div>
-
 
 <div id="index_message" class="popup">
     <div class="popup_content">
@@ -120,39 +127,84 @@
 <div id="help" class="modal modal__bg">
     <div class="modal__dialog">
         <div class="modal__content">
-        <div class="modal-cards">
-            <div class="modal-card">
-                <img src="img/create_img.png"><h2>A repository of AI models</h2>
-                <br>Search for model names or keywords. Add search filters.
-                <br>Notice information completion and eco-friendliness (obtained from energy consumption).<br>
-                <br>
-                <br>
-                <img src="img/manage_img.png"><h2>Presented as model cards</h2>
-                <p><br>These organize AI capabilities, usage, limits, risks, and repercussions of AI models.<br>Log in to enter new models.</p>
-                <br>
-                <img src="img/transparency_img.png"><h2>Why is this important?</h2>
-                <p style="margin: 0;"> <br>We promote transparent AI and responsible real-world use.<br>We provide structure and assistive tools (e.g., factual chat with each card).</p>
+            <div class="modal-cards">
+                <div class="modal-card">
+                    <img src="img/create_img.png" alt=""><h2>A repository of AI models</h2>
+                    Search for model names or keywords. Add search filters.
+                    <br>Information score and eco-friendliness for local models.<br>
+                    <br>
+                    <img src="img/manage_img.png" alt=""><h2>Presented as model cards</h2>
+                    <p>AI capabilities, usage, limits, risks, and repercussions.<br>Log in as a creator to add models.</p>
+                    <br>
+                    <img src="img/transparency_img.png" alt=""><h2>Why is this important?</h2>
+                    <p style="margin: 0;">For transparency and responsible real-world use.<br>Brings structure and factual chat with each card.</p>
+                </div>
+            </div>
+            <div class="modal__close modal-close">
+                <svg class="w-4 h-4" viewBox="0 0 24 24">
+                    <path d="M19 6.41l-1.41-1.41-5.59 5.59-5.59-5.59-1.41 1.41 5.59 5.59-5.59 5.59 1.41 1.41 5.59-5.59 5.59 5.59 1.41-1.41-5.59-5.59z"/>
+                    <path d="M0 0h12v12h-12z" fill="none"/>
+                </svg>
+            </div><br><br>
+            <div><a href="handbook.html" class="learn-more" target="_blank">Learn more in our handbook.</a></div>
+        </div>
+    </div>
+</div>
+
+<div id="filters" class="modal modal__bg" role="dialog" aria-modal="true" aria-label="Filters" aria-hidden="true">
+    <div class="modal__dialog filter__dialog">
+        <div class="modal__content">
+            <div class="filter-tabs" role="tablist" aria-label="Filter categories">
+                <button type="button" id="filter-tab-task" role="tab" aria-controls="filter-panel-task" aria-selected="true" data-tab="task">Task</button>
+                <button type="button" id="filter-tab-type" role="tab" aria-controls="filter-panel-type" aria-selected="false" tabindex="-1" data-tab="type">Type</button>
+                <button type="button" id="filter-tab-properties" role="tab" aria-controls="filter-panel-properties" aria-selected="false" tabindex="-1" data-tab="properties">Properties</button>
+            </div>
+            <div class="filter-tab-panels">
+                <section id="filter-panel-task" role="tabpanel" aria-labelledby="filter-tab-task" data-panel="task">
+                    <p class="dashboard-description">Filter model cards by task.</p>
+                    <div class="filter-dashboard" data-filter="task"></div>
+                </section>
+                <section id="filter-panel-type" role="tabpanel" aria-labelledby="filter-tab-type" data-panel="type" hidden>
+                    <p class="dashboard-description">Filter model cards by model architecture or algorithm.</p>
+                    <div class="filter-dashboard" data-filter="type"></div>
+                </section>
+                <section id="filter-panel-properties" role="tabpanel" aria-labelledby="filter-tab-properties" data-panel="properties" hidden>
+                    <div class="filter-property">
+                        <label for="filter-info">Info <output id="filter-info-value" for="filter-info">Any</output></label>
+                        <p>Minimum information completeness.</p>
+                        <input type="range" id="filter-info" class="info-input" min="0" max="100" step="1" value="0">
+                        <div class="filter-range-labels"><span>Any</span><span>100%</span></div>
+                    </div>
+                    <div class="filter-property" style="display: none">
+                        <label for="filter-eco">Eco <output id="filter-eco-value" for="filter-eco">Any</output></label>
+                        <p>Minimum eco score. Only applicable to locally hosted models.</p>
+                        <input type="range" id="filter-eco" class="info-input" min="0" max="100" step="1" value="0">
+                        <div class="filter-range-labels"><span>Any</span><span>100%</span></div>
+                    </div>
+                    <div class="filter-property" style="display: none">
+                        <label for="filter-parameters">Number of parameters</label>
+                        <p>Maximum model size. Leave empty for any size.</p>
+                        <div class="filter-parameter-inputs">
+                            <input type="number" id="filter-parameters" min="0" step="any" placeholder="Any" inputmode="decimal" aria-label="Maximum number of parameters">
+                            <select id="filter-parameter-unit" aria-label="Parameter unit">
+                                <option value="1">Parameters</option><option value="1000">Thousand (K)</option><option value="1000000">Million (M)</option><option value="1000000000" selected>Billion (B)</option><option value="1000000000000">Trillion (T)</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="filter-dialog-actions">
+                <button type="button" id="filter-clear">Clear all</button>
+                <div><button type="button" class="filter-cancel">Cancel</button><button type="button" class="filter-done">Apply filters</button></div>
             </div>
         </div>
-        <div href="" class="modal__close modal-close">
-            <svg class="w-4 h-4" viewBox="0 0 24 24">
-                <path d="M19 6.41l-1.41-1.41-5.59 5.59-5.59-5.59-1.41 1.41 5.59 5.59-5.59 5.59 1.41 1.41 5.59-5.59 5.59 5.59 1.41-1.41-5.59-5.59z"/>
-                <path d="M0 0h12v12h-12z" fill="none"/>
-            </svg>
-        </div><br><br>
-        <div><a href="handbook.html" class="learn-more" target="_blank">Learn more in our handbook</a></div>
     </div>
-
 </div>
-</div>
-
-<div id="filters" class="modal modal__bg"></div>
 <div id="edit-filter" class="modal modal__bg"></div>
-<!-- JS -->
 <script src="https://unpkg.com/mustache@4.2.0/mustache.min.js"></script>
 <script type="module">
     import { default as Keycloak } from 'https://cdn.jsdelivr.net/npm/keycloak-js@26.2.4/+esm';
-    window.Keycloak = Keycloak
+    window.Keycloak = Keycloak;
     window.dispatchEvent(new Event('keycloak-check-done'));
 </script>
 <script src="js/themes.js"></script>

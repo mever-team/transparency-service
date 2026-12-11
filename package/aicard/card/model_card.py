@@ -28,7 +28,7 @@ class ModelCard:
             title=ShortText(),
             overview=DotDict(
                 name=ShortText("Name of the model.", is_simple=True),
-                description=LongText("Model introduction, purpose, capabilities, novelty and caveats.", is_simple=True, is_refinable=True),
+                description=LongText("Model introduction, purpose, capabilities, novelty and caveats.", is_refinable=True),
                 creator=ShortText("Person or organization developed the model.", is_simple=True),
                 date=Date("Model development completion date."),
                 version=ShortText("Version of the model."),
@@ -41,10 +41,10 @@ class ModelCard:
                 citation=LongText("How should the model be cited? Typically includes title, author, year, and publisher. May be a formatted citation or bibtex entries like @article.", technical_nature=True),
                 more=LongText("Additional model information not found above.")),
             use=DotDict(
-                use_cases=LongText("Intended use of the model.", is_simple=True),
+                use_cases=LongText("Intended use of the model.", is_simple=True, is_refinable=True),
                 oversight=Options(["self-learning/autonomous", "human-in-the-loop", "human-on-the-loop", "human-in-command", "unknown"], "Defines the level of human control over the system."),
-                user_groups=LongText("Intended users, for example categorized by background, role, or expertise.", is_simple=True),
-                out_of_scope_use=LongText("Unintended or improper use of the model, for example in scenarios that could degrade its quality.", is_simple=True),
+                user_groups=LongText("Intended users, for example categorized by background, role, or expertise.", is_simple=True, is_refinable=True),
+                out_of_scope_use=LongText("Unintended or improper use of the model, for example in scenarios that could degrade its quality.", is_refinable=True),
                 software=LongText("Software requirements and dependencies?"),
                 instructions=LongText("Use instructions.", technical_nature=True),
                 inputs_outputs=LongText("Description of the model's inputs and outputs", technical_nature=True),
@@ -80,7 +80,7 @@ class ModelCard:
                 fairness=LongText("Bias or fairness assessments of the model, for example that indicate discrimination against demographic groups.", is_simple=True, is_refinable=True),
                 risks=LongText("Possible threats to the model's validity (design and technical faults) and consequences.", is_simple=True, is_refinable=True),
                 security=LongText("Is the model certified for cybersecurity or is it compliant with specific security standards?", is_simple=True, is_refinable=True),
-                caveats=LongText("Additional concerns that were not covered in the previous sections.", is_simple=True, is_refinable=True)
+                caveats=LongText("Additional concerns that were not covered in the previous sections.", is_refinable=True)
             ),
         ))
         self.connector = connector # used by the client - the server does something else and model cards stored there should never set this field

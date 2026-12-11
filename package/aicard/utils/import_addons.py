@@ -132,9 +132,10 @@ def ollama_redirect(card: ModelCard, url: str, external_get_timeout_sec: float, 
     if not r.ok: return ""
     soup = BeautifulSoup(r.text, "html.parser")
     for a in soup.select("a[href]"):
-        if a.get_text(" ", strip=True).lower() not in ("hugging face", "huggingface"): continue
         link = urljoin(r.url, a["href"])
         p = urlparse(link)
         if p.netloc not in ("huggingface.co", "www.huggingface.co", "hf.co"): continue
-        return link
+        parts = [x for x in p.path.split("/") if x]
+        if len(parts) < 2 or parts[0] in ("datasets", "spaces", "blog", "docs", "papers"): continue
+        return f"https://huggingface.co/{parts[0]}/{parts[1]}"
     return ""

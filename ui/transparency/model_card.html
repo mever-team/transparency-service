@@ -27,79 +27,78 @@
     <script src="js/shellui.js"></script>
 
 </head>
-<body>
+<body class="trai-card-page">
 <script src="js/themes.js"></script>
 <main>
     <section class="header">
         <div class="row bigWidth">
             <div class="small-12 medium-12 large-12 columns">
-                <div class="header_wrapper" style="display:inline;float:left">
-                    <div class="row-top">
-                        <div id="service-logo"><a href="index.html" style="color: var(--green-primary)">Transparent AI</a></div>
-                        <div class="row-top-inner bigWidth" style="margin-top:-10px">
+                <div class="header_wrapper card-header-wrapper">
+                    <div class="card-header-top">
+                        <div id="service-logo"><a href="index.html" title="Home" aria-label="Transparent AI — Home">Transparent AI</a></div>
+                        <div class="card-model-heading">
+                        <div class="card-model-stats">
                             <div id="model-quality"></div>
                             <div id="model-eco"></div>
-                            <div>
-                                <div id="model-title" style="font-size:30px;color: var(--text-primary);text-align: left" class="model-title"></div>
-                                <div>
-                                    <div id="model-pending" style="color:var(--yellow-primary);font-size:16px;text-align: left"></div>
-                                    <div id="model-description" style="color:var(--text-info);font-size:16px;text-align: left"></div>
-                                    <div id="model-description-compare" style="color:var(--red-primary);font-size:16px;text-align: left"></div>
+                        </div>
+                    </div>
+                        <div class="card-header-actions"><div class="card-action-group" style="display:none" id="edit-options">
+                            <button type="button" class="example_button" id="account-btn" title="Account">
+                                <span class="btn-text "><i class="fa-solid fa-user" aria-hidden="true"></i><span class="header-action-label">&nbsp;&nbsp;<span id="account-name">Account</span></span></span>
+                            </button>
+                            <div class="card-action-dropdown">
+                                <button type="button" class="example_button" id="assistCard" aria-label="Actions" title="Actions">
+                                    <span class="btn-text"><i class="fa-solid fa-robot" aria-hidden="true"></i><span class="header-action-label">&nbsp;Actions ▾</span></span>
+                                </button>
+                                <div id="assistDropdown" class="download-dropdown-menu" style="display:none;">
+                                    <button type="button" class="download-dropdown-item modal_autocomplete" style="display:none;" data-format="pdf" id="import-btn"><i class="fa-solid fa-folder-open"></i>&nbsp;Import</button>
+                                    <button type="button" class="download-dropdown-item modal_refine" data-format="json"><i class="fa-regular fa-gem"></i>&nbsp;Refine</button>
+                                    <button type="button" class="download-dropdown-item" id="cardClone">
+                                        <span class="btn-text"><i class="fa-solid fa-copy"></i>&nbsp;Clone</span>
+                                    </button>
+                                    <button type="button" class="download-dropdown-item" id="deleteCard" style="color:var(--red-primary); display:none"><i class="fa-solid fa-trash"></i>&nbsp;Delete</button>
+                                    <button type="button" class="download-dropdown-item" id="reportCard" style="color:var(--red-primary)"><i class="fa-solid fa-bug"></i>&nbsp;Report</button>
+
                                 </div>
                             </div>
+                            <button type="button" class="example_button" id="saveJson" aria-label="Save all (0 fields)" title="Save all (0 fields)" data-dirty-count="0" style="display:none">
+                                <span class="btn-text"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span class="header-action-label">&nbsp;<span id="save-all-label">Save all (0 fields)</span></span></span>
+                                <span class="btn-confirmation"><i class="fa-solid fa-check"></i>&nbsp;Saved</span>
+                            </button>
                         </div>
-                    </div>
-                </div>
-
-
-                <div style="float:right;margin-top:7px;margin-left:4px;position:relative;" id="share-options">
-                    <div class="example_button" id="downloadCard"
-                         style="float:left;background: var(--button-primary);border: solid 1px #434343;color: var(--text-primary);width:auto;padding-left:4px;padding-right:4px;">
-                        <span class="btn-text"><i class="fa-solid fa-bullhorn"></i>&nbsp;&nbsp;Share ▾</span>
-                    </div>
-                    <div id="downloadDropdown" class="download-dropdown-menu" style="display:none;">
-                        <div class="download-dropdown-item" data-format="pdf"><i class="fa-solid fa-file-pdf"></i>&nbsp;&nbsp;PDF</div>
-                        <div class="download-dropdown-item" data-format="json"><i class="fa-solid fa-code"></i>&nbsp;JSON</div>
-                        <div class="download-dropdown-item" data-format="markdown"><i class="fa-brands fa-markdown"></i>&nbsp;Markdown</div>
-                        <div class="share-btn"><a  id="share-banner" target="_blank" rel="noopener"><i class="fa-solid fa-flag"></i>&nbsp;Banner</a></div>
-                        <hr>
-                        <div class="share-btn"><a id="share-x" target="_blank" rel="noopener"><i class="fa-brands fa-x-twitter"></i>&nbsp;(Twitter)</a></div>
-                        <div class="share-btn"><a id="share-facebook" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i>&nbsp;Facebook</a></div>
-                        <div class="share-btn"><a id="share-linkedin" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin"></i>&nbsp;LinkedIn</a></div>
-                        <div class="share-btn"><a id="share-whatsapp" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>&nbsp;WhatsApp</a></div>
-                        <div class="share-btn"><a id="share-telegram" target="_blank" rel="noopener"><i class="fa-brands fa-telegram"></i>&nbsp;Telegram</a></div>
-                    </div>
-                </div>
-
-                <div style="display:none;float:right;margin-top:7px" id="edit-options">
-                    <div class="example_button" id="account-btn"
-                         style="float:left;background: var(--button-primary);border: solid 1px #434343;color: var(--text-primary);width:auto;padding-left:4px;padding-right:4px;">
-                        <span class="btn-text "><i class="fa-solid fa-user"></i>&nbsp;&nbsp;<span id="account-name">Account</span></span>
-                    </div>
-                    <div style="float:right;margin-left:4px;position:relative;">
-                        <div class="example_button" id="assistCard"
-                             style="float:left;background: var(--button-primary);border: solid 1px #434343;color: var(--text-primary);width:auto;padding-left:4px;padding-right:4px;">
-                            <span class="btn-text"><i class="fa-solid fa-robot"></i>&nbsp;Actions ▾</span>
-                        </div>
-                        <div id="assistDropdown" class="download-dropdown-menu" style="display:none;">
-                            <div class="download-dropdown-item modal_autocomplete" style="display:none;" data-format="pdf" id="import-btn"><i class="fa-solid fa-folder-open"></i>&nbsp;Import</div>
-                            <div class="download-dropdown-item modal_refine" data-format="json"><i class="fa-regular fa-gem"></i>&nbsp;Refine</div>
-                            <div class="download-dropdown-item" id="cardClone">
-                                <span class="btn-text"><i class="fa-solid fa-copy"></i>&nbsp;Clone</span>
+                        <div class="card-action-group" id="share-options">
+                            <button type="button" class="example_button" id="downloadCard" aria-label="Share" title="Share">
+                                <span class="btn-text"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><span class="header-action-label">&nbsp;&nbsp;Export or share ▾</span></span>
+                            </button>
+                            <div id="downloadDropdown" class="download-dropdown-menu" style="display:none;">
+                                <button type="button" class="download-dropdown-item" data-format="pdf"><i class="fa-solid fa-file-pdf"></i>&nbsp;&nbsp;PDF</button>
+                                <button type="button" class="download-dropdown-item" data-format="json"><i class="fa-solid fa-code"></i>&nbsp;JSON</button>
+                                <button type="button" class="download-dropdown-item" data-format="markdown"><i class="fa-brands fa-markdown"></i>&nbsp;Markdown</button>
+                                <div class="share-btn"><a  id="share-banner" target="_blank" rel="noopener"><i class="fa-solid fa-flag"></i>&nbsp;Banner</a></div>
+                                <div class="share-btn"><a id="share-x" target="_blank" rel="noopener"><i class="fa-brands fa-x-twitter"></i>&nbsp;(Twitter)</a></div>
+                                <div class="share-btn"><a id="share-facebook" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i>&nbsp;Facebook</a></div>
+                                <div class="share-btn"><a id="share-linkedin" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin"></i>&nbsp;LinkedIn</a></div>
+                                <div class="share-btn"><a id="share-whatsapp" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>&nbsp;WhatsApp</a></div>
+                                <div class="share-btn"><a id="share-telegram" target="_blank" rel="noopener"><i class="fa-brands fa-telegram"></i>&nbsp;Telegram</a></div>
                             </div>
-                            <div class="download-dropdown-item" id="deleteCard" style="color:var(--red-primary); display:none"><i class="fa-solid fa-trash"></i>&nbsp;Delete</div>
-                            <div class="download-dropdown-item" id="reportCard" style="color:var(--red-primary)"><i class="fa-solid fa-bug"></i>&nbsp;Report</div>
+                        </div>
+
 
                         </div>
                     </div>
-                    <div class="example_button" id="saveJson" style="background-color: var(--green-primary); color: var(--bg-primary);width: 80px;display:none">
-                        <span class="btn-text"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Save</span>
-                        <span class="btn-confirmation"><i class="fa-solid fa-check"></i>&nbsp;Saved</span>
+                    <div class="card-model-copy">
+                        <h1 id="model-title" class="model-title"></h1>
+                        <div id="model-description"></div>
+                    </div>
+                    <div class="card-status-stack">
+                        <div id="model-pending" class="card-status-panel card-draft-line" role="status" hidden></div>
+                        <div id="model-description-compare" class="card-comparison-line" hidden></div>
+                        <div id="agent-info" class="card-status-panel" role="status" aria-live="polite"></div>
+                        <div id="flash-container" class="flash-container" aria-live="polite"></div>
                     </div>
                 </div>
             </div>
         </div>
-        <div id="agent-info"></div>
     </section>
     <div id="card-locked" class="card-lock">
         <div class="card-lock-content" id="lock-msg">
@@ -111,6 +110,7 @@
         <div class="delete-confirm-content">
             <h2>Delete?</h2>
             <p>This <strong>cannot be undone</strong>. Are you sure?</p>
+            <p id="delete-history-status" role="status" class="card-muted"></p>
             <div class="buttons">
                 <button class="card-button button" id="confirm-delete-btn"><i class="fa-solid fa-trash"></i>&nbsp;Delete</button>
                 <button class="card-button button" id="cancel-delete-btn"><i class="fa-solid fa-cancel"></i>&nbsp;Cancel</button>
@@ -121,7 +121,10 @@
         <div class="delete-success-content">
             <h2>Card deleted</h2>
             <p>The model card has been deleted.</p>
-            <a style="text-decoration: none;" href="index.html"><button id="close-success-btn">Home</button></a>
+            <div class="delete-next-actions">
+                <a id="close-success-btn" class="delete-next-link" href="index.html">Home</a>
+                <a id="delete-parent-link" class="delete-next-link" hidden>Go to parent version</a>
+            </div>
         </div>
     </div>
     <div id="report-confirm-screen" class="delete-confirm-screen" style="display: none;">
@@ -149,7 +152,7 @@
         <div class="delete-success-content">
             <h2>Something went wrong</h2>
             <div id="error-message">Could not reach the server. <br>
-                <span style="color: #C8C8C8">
+                <span class="card-muted">
                     Please check your internet connection.
                     Then, either refresh this page or restart from home.
                 </span>
@@ -160,32 +163,37 @@
 
     <section class="search_section">
         <div class="naccs">
-<!--            <div class="row bigWidth" style="border:1px dashed var(&#45;&#45;text-primary);border-radius:12px">-->
-<!--                <span id="history-dropdown" ></span>-->
-<!--            </div>-->
             <div class="row bigWidth">
-                <div class="card_view">
-                    <div class="active" id="simple-view"><span>Show summary</span></div>
-                    <div id="technical-view"><span>Show the full card</span></div>
-                    <div id="history-view"><span>Show other versions</span></div>
-                </div>
-                <div id="flash-container" class="flash-container"></div>
+                <div class="small-12 medium-12 large-12 columns">
+                <div class="card-layout">
+                <nav class="card-sidebar" aria-label="Model card navigation">
+                    <div class="card_view">
+                        <div role="button" tabindex="0" class="active" id="simple-view"><span>Summary</span></div>
+                        <div role="button" tabindex="0" id="technical-view"><span>Details</span><span id="details-info"></span></div>
+                    </div>
                 <div class="menu">
-                    <div class="active"><span class="light square"></span><span>Overview</span></div>
-                    <div><span class="light square"></span><span>Use</span></div>
-                    <div><span class="light square"></span><span>Training</span></div>
-                    <div><span class="light square"></span><span>Evaluation</span></div>
-                    <div><span class="light square"></span><span>Performance</span></div>
-                    <div><span class="light square"></span><span>Safety</span></div>
+                    <div role="button" tabindex="0" class="active"><span class="light square"></span><span>Overview</span></div>
+                    <div role="button" tabindex="0"><span class="light square"></span><span>Use</span></div>
+                    <div role="button" tabindex="0"><span class="light square"></span><span>Training</span></div>
+                    <div role="button" tabindex="0"><span class="light square"></span><span>Evaluation</span></div>
+                    <div role="button" tabindex="0"><span class="light square"></span><span>Performance</span></div>
+                    <div role="button" tabindex="0"><span class="light square"></span><span>Safety</span></div>
                 </div>
+                    <div class="card_view card-versions-nav">
+                        <div role="button" tabindex="0" id="history-view"><span>Versions</span></div>
+                    </div>
+                </nav>
                 <div class="contents simple">
+                    <h2 id="summary-heading" class="card-pane-heading">SUMMARY</h2>
                     <div class="loading-overlay" id="loading">
                         <div class="spinner"></div>
                         <p>Loading...</p>
                     </div>
                     <ul class="nacc"></ul>
                 </div>
-                <div id="history-dropdown"  style="margin-top:20px;min-height:100vh"></div>
+                <div id="history-dropdown"></div>
+                </div>
+                </div>
             </div>
         </div>
     </section>
@@ -193,8 +201,8 @@
 
 <section data-hide-in-iframe class="footer_section">
     <div class="row bigWidth footer_section_icons">
-        <img class="footer_section_logo" alt="The logo of the Horizon Europe project AI-CODE" src="img/logo_og.png">
-        <img class="footer_section_eu" alt="Funded by the European Union" src="img/logo_FoundedbyEU_black.png">
+        <img class="footer_section_logo" src="img/logo_og.png" alt="Project logo">
+        <img class="footer_section_eu" src="img/logo_FoundedbyEU_black.png" alt="Funded by the European Union">
     </div>
     <div class="row bigWidth footer_section_text">
         Empowering media professionals against disinformation.
@@ -209,51 +217,40 @@
         <h2 class="success title">Refine for non-experts?</h2>
         <div style="text-align:left">Will use an AI agent to create a simpler model card version. <a href="handbook.html#refine" target="_blank">Learn more</a></div>
 
-        <img style="width: 70%; flex-shrink: 0;" src="img/transparency_img.png">
+        <img class="card-dialog-illustration" alt="" src="img/transparency_img.png">
         <div class="assistants_wrapper"></div>
         <button style="width:100%;margin-left:0px!important" class="button" id="cancel-refine-btn"><i class="fa-solid fa-cancel"></i>&nbsp;Maybe later</button>
     </div>
 </div>
 
 <div id="modal-autocomplete-screen" class="delete-confirm-screen" style="display: none;">
-    <div class="modal"></div>
-    <div class="modal__bg"></div>
     <div class="delete-confirm-content">
-        <h2 class="success title">Import missing info?</h2>
+        <h2 class="success title">Import missing info or <a href="handbook.html#creators" target="_blank">more</a></h2>
         <div id="import_selector">
-            <div id="url_text" class="active">
+            <div role="button" tabindex="0" id="url_text" class="active">
                 URL
-            </div><div id="pdf_text" style="display: none;">
+            </div><div role="button" tabindex="0" id="pdf_text" style="display: none;">
                 File
-            </div><div id="metrics_text">
+            </div><div role="button" tabindex="0" id="metrics_text">
                 Metrics
-            </div><div id="card_text">
-                Card
             </div>
         </div>
 
         <p id="url_desc" class="import_options">
-            An AI agent will autocompete your model card. Paste any URL with model info, for example
+            Paste a URL containing model information, such as a link
             from <a href="https://github.com/" target="_blank">GitHub</a> or
-            <a href="https://huggingface.co/" target="_blank">HuggingFace</a>.
+            <a href="https://huggingface.co/" target="_blank">HuggingFace</a>, or a link to another model card.
         </p>
         <p id="pdf_desc" class="import_options">Upload a markdown or pdf file that contains model info. </p>
         <p id="metrics_desc" class="import_options">
             Do you have a metric score report from our <a href="https://pypi.org/project/aicard-eval/">evaluation tool</a>?
             Upload your results here.
         </p>
-        <p id="card_desc" class="import_options" style="display: none;">
-            Paste a TrAI URL to copy information from another model card.
-        </p>
-        <img style="width: 70%; flex-shrink: 0;" src="img/create_img.png">
-        <div><span class="learn-more"><a href="handbook.html#creators" target="_blank" style="float:left">Learn more</a></span></div>
-        <br>
         <div id="import-error" style="display: none;"></div>
-        <input type="text" class="text-input" placeholder="Enter URL..." id="card-url"/>
-        <input type="text" class="text-input" placeholder="Enter URL..." id="trai-url" style="display: none;"/>
+        <input type="text" class="text-input" placeholder="Paste URL..." id="card-url"/>
+        <p id="import-source-hint" class="import-source-hint" role="status" hidden></p>
         <div id="pdf-container" class="upload-container">
             <div class="file-drop-area" id="dropArea">
-                <br><br>
                 <span class="fake-btn">Choose file</span>
                 <span class="file-msg">or drag here</span>
                 <input class="file-input" type="file" accept=".pdf">
@@ -266,7 +263,6 @@
         </div>
         <div id ="metrics-container" class="upload-container">
             <div class="file-drop-area" id="dropAreaMetrics">
-                <br><br>
                 <span class="fake-btn">Choose JSON</span>
                 <span class="file-msg">or drag here</span>
                 <input class="file-input" type="file" accept=".json">
@@ -277,9 +273,21 @@
                 <div class="progress-fill" id="progressFillMetrics"></div>
             </div>
         </div>
-        <br><br>
         <div class="assistants_wrapper"></div>
+        <button type="button" class="button" id="import-local-card" hidden><i class="fa-solid fa-file-import" aria-hidden="true"></i> Import card</button>
         <button style="width:100%;margin-left:0px!important" class="button" id="cancel-autocomplete-btn"><i class="fa-solid fa-cancel"></i>&nbsp;Maybe later</button>
+    </div>
+</div>
+
+<div id="unsaved-screen" class="delete-confirm-screen" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="unsaved-title">
+    <div class="delete-confirm-content">
+        <h2 id="unsaved-title">Unsaved changes</h2>
+        <p id="unsaved-message">You have unsaved edits. Keep editing to save them, or discard them and continue.</p>
+        <p id="unsaved-error" role="alert" hidden></p>
+        <div class="buttons">
+            <button type="button" id="unsaved-cancel">Keep editing</button>
+            <button type="button" id="unsaved-discard">Discard changes</button>
+        </div>
     </div>
 </div>
 
@@ -311,6 +319,5 @@
 <script type="module" src="js/card/card.js"></script>
 <script type="module" src="js/card/chat.js"></script>
 <script src="js/card/eval_adapter.js"></script>
-<script src="js/card/import_from_trai.js"></script>
 </body>
 </html>

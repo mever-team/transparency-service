@@ -113,9 +113,11 @@ class Prompter(Assistant):
                     text = value.get()
                 else:
                     text = ''
-                    for chunks in self.refine_field(value.get(), logger):
-                        chunks = json.loads(chunks)
-                        text += chunks['message']['content']
+                    try:
+                        for chunks in self.refine_field(value.get(), logger):
+                            chunks = json.loads(chunks)
+                            text += chunks['message']['content']
+                    except: text = value.get()
                     card.data[category][field].set(text)
                 job.data[category][field] = text
                 job_tracker.update(card_id, job)

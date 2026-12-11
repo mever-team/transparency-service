@@ -51,24 +51,30 @@
                     </div>
                 {{/hasEnergy}}
 
-                <div>
-                    <span style="display:block;color:var(--text-primary)">{{{name}}}</span>
+                <div class="model-details">
+                    <span class="model-name">{{{name}}}</span>
 
                     {{#isDraft}}
-                    <span style="font-size:13px;color:var(--yellow-primary)">
-                    DRAFT (no version)
-                    </span>
+                    <span class="model-draft">DRAFT (no version)</span>
                     {{/isDraft}}
 
-                    <span style="font-size:13px;color:var(--text-info)">
-                    version {{creatorText}}
-                    </span>
 
-                    {{#hasType}}
-                    <span style="font-size:13px;color:var(--text-info)">
-                    --- {{type}}{{task}}
-                    </span>
-                    {{/hasType}}
+
+                    <dl class="model-metadata">
+                        <dt><i class="fa-solid fa-code-branch fa-fw" aria-hidden="true"></i> Version</dt>
+                        <dd>{{versionText}}</dd>
+
+                        <dt><i class="fa-solid fa-user fa-fw" aria-hidden="true"></i> Upload</dt>
+                        <dd>{{creatorText}}</dd>
+
+                        {{#hasType}}
+                        <dt><i class="fa-solid fa-diagram-project fa-fw" aria-hidden="true"></i> Type</dt>
+                        <dd>{{type}}</dd>
+
+                        <dt><i class="fa-solid fa-bullseye fa-fw" aria-hidden="true"></i> Task</dt>
+                        <dd>{{task}}</dd>
+                        {{/hasType}}
+                    </dl>
                 </div>
             </div>
 

@@ -1,0 +1,125 @@
+[profiles.idle."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 23.046499999938533
+std = 16.573010657421886
+time_std = 0.0
+count = 3
+
+[profiles."llama3.2:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.4366718253489268
+std = 0.6834911456429791
+time_std = 0.61045625865058
+count = 3
+
+[profiles."bonsai-2:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 1.0106742717681578
+std = 0.3752195411576896
+time_std = 0.3000218304759251
+count = 3
+
+[profiles."d1:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = -0.0396969228974916
+std = 0.0003804387940785154
+time_std = 0.0055476204460080504
+count = 3
+
+[profiles."pplx-decider:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = -4.446580543907811
+std = 2.6436262580625716
+time_std = 0.5250043909258245
+count = 3
+
+[profiles."d1-omni:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = -0.01790513174393502
+std = 0.00583603286807439
+time_std = 0.006280074706825582
+count = 3
+
+[profiles."tev1:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.1086535226518069
+std = 0.014320458903395675
+time_std = 0.0083291558390331
+count = 3
+
+[profiles."embeddinggemma-2:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = -0.08622244573533605
+std = 0.007291678617516017
+time_std = 0.024725234432690067
+count = 3
+
+[profiles."nimble:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.07913116482318262
+std = 0.0036306265198144953
+time_std = 0.03686190970036827
+count = 3
+
+[profiles."nimble-v3:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.20881178519768379
+std = 0.014637019661708625
+time_std = 0.017566990983219705
+count = 3
+
+[profiles."clef-flash:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.30661214448001056
+std = 0.058161728025756
+time_std = 0.09397948234074058
+count = 3
+
+[profiles."clef:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 3.5984182536086013
+std = 0.7044683092902969
+time_std = 0.06885046362940929
+count = 3
+
+[profiles."kev:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.884133826838109
+std = 0.2623068147252456
+time_std = 0.20470343169612062
+count = 3
+
+[profiles."laya:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = -0.0633135175826295
+std = 0.016814439337912372
+time_std = 0.006879482640007342
+count = 3
+
+[profiles."gemma3:270m"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.14614801864435
+std = 0.03095983907445897
+time_std = 0.04061536348564136
+count = 3
+
+[profiles."gemma3:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.0007464703745039894
+std = 0.3676514247396821
+time_std = 0.2883302468733814
+count = 3
+
+[profiles."karanchopda333/whisper:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.4572145887194169
+std = 0.05750642512377979
+time_std = 0.31301992689138075
+count = 3
+
+[profiles."mistral:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.9439911648717088
+std = 0.7054533361586042
+time_std = 0.04188619244191827
+count = 3
+
+[profiles."phi3:latest"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.5629521845702931
+std = 0.061588962025369856
+time_std = 0.24235236097206997
+count = 3
+
+[profiles."qwen:0.5b"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.4301239536741588
+std = 0.045086450717936814
+time_std = 0.0043246752969956555
+count = 3
+
+[profiles."qwen:1.8b"."nvidia (NVIDIA GeForce RTX 4060 Laptop GPU)"]
+mean = 0.3887092463832386
+std = 0.0345311640018452
+time_std = 0.02290607097617574
+count = 3

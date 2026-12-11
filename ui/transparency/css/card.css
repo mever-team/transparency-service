@@ -166,7 +166,7 @@ ul.nacc .field-name.comparison {
 }
 
 /* Scrollbars for card elements */
-ul.nacc .field-value {padding: .1rem 0; max-height: 400px; overflow: auto; line-height: 1.2rem;}
+ul.nacc .field-value {padding: .1rem 0; line-height: 1.2rem;}
 ul.nacc .field-value::-webkit-scrollbar {width: 12px;}
 ul.nacc .field-value::-webkit-scrollbar-thumb {background: #aaa;}
 
@@ -464,7 +464,7 @@ section.buttons {
 #confirm-delete-btn:hover {
     filter: brightness(1.2);
 }
-#close-success-btn, #close-error-btn, .home_url {
+#close-error-btn, .home_url {
     position: relative;
     color: var(--bg-primary);
     background: var(--text-info);
@@ -662,10 +662,10 @@ section.buttons {
     .card_view{justify-content: center;}
 }
 
-#service-logo {text-align:left; font-size: 40px; min-width: 300px;}
+#service-logo {text-align:left;  min-width: 300px;}
 .row-top, .row-top-inner { display: flex; align-items: center; text-align: center; gap: 16px;}
 @media (max-width: 1000px) {
-  #service-logo {font-size: 35px; width:100%; margin-left: 5px; margin-top: -10px;}
+  #service-logo { width:100%; margin-left: 5px; margin-top: -10px;}
   row-top-inner {width:100%;}
   .row-top {display: block;}
 }
@@ -737,8 +737,7 @@ section.buttons {
 
 #pdf_text,
 #url_text,
-#metrics_text, 
-#card_text {
+#metrics_text {
     color: var(--text-primary);
     text-align: right;
     margin: 7px 0 7px;
@@ -750,8 +749,7 @@ section.buttons {
 }
 #pdf_text.active,
 #url_text.active,
-#metrics_text.active,
-#card_text.active {
+#metrics_text.active {
     color: var(--bg-primary);
     border-color: var(--green-primary);
     background-color: var(--green-primary);
@@ -1109,4 +1107,758 @@ table td {
 
 .medium-editor-anchor-preview, .medium-editor-toolbar {
     z-index: 900!important;
+}
+
+/* =====================================================================
+   TrAI / Transparent AI — model card visual system
+   Same tokens as index.css. Scoped to this page to avoid changing other
+   pages that may reuse the legacy card, editor, or upload components.
+   ===================================================================== */
+body.trai-card-page {
+    --trai-radius: 10px;
+    --trai-radius-sm: 6px;
+    --trai-radius-lg: 16px;
+    --trai-surface: var(--bg-primary, #fff);
+    --trai-ink: var(--text-primary, #20252b);
+    --trai-muted: var(--text-secondary, #626b75);
+    --trai-accent: var(--green-primary, #287c62);
+    --trai-danger: var(--red-primary, #c73e3e);
+    --trai-line: color-mix(in srgb, var(--trai-ink) 13%, transparent);
+    --trai-hover: color-mix(in srgb, var(--trai-ink) 4%, var(--trai-surface));
+    --trai-shadow: 0 12px 40px rgba(0,0,0,.13);
+    --trai-speed: 160ms;
+    --trai-active: color-mix(in srgb, var(--trai-accent) 9%, var(--trai-surface));
+    color: var(--trai-ink);
+}
+.trai-card-page .hidden { display: none !important; }
+.trai-card-page .card-muted { color: var(--trai-muted); }
+.trai-card-page main { min-width: 0; flex: 1 0 auto; }
+.trai-card-page .header .card-header-wrapper {
+    display: flex; flex-direction: column; align-items: stretch;
+    float: none; width: 100%; gap: 12px;
+}
+.trai-card-page .card-header-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; min-width: 0;
+}
+.trai-card-page .header #service-logo {
+    width: auto; min-width: 0; flex: 0 1 auto; margin: 0;
+    padding-top: 5px;
+    font-weight: 400; letter-spacing: -.035em;
+}
+.trai-card-page #service-logo a { color: var(--trai-accent); text-decoration: none; }
+.trai-card-page .card-header-actions {
+    display: flex; align-items: center; justify-content: flex-end;
+    flex-wrap: wrap; gap: 5px; margin-left: auto; min-width: 0;
+}
+.trai-card-page .card-action-group { position: relative; }
+.trai-card-page #edit-options { white-space: normal; }
+.trai-card-page .card-action-dropdown { display: inline-block; position: relative; vertical-align: middle; }
+.trai-card-page #edit-options > .example_button { vertical-align: middle; }
+.trai-card-page .example_button,
+.trai-card-page .view_button {
+    box-sizing: border-box; float: none; width: auto; height: auto;
+    min-height: 32px; padding: 6px 10px !important; margin: 0 !important;
+    border: 1px solid var(--trai-line) !important;
+    border-radius: var(--trai-radius-sm) !important;
+    background: var(--trai-surface); color: var(--trai-ink);
+    box-shadow: none; font: inherit; font-size: 13px; font-weight: 500;
+    line-height: 1.35; white-space: nowrap;
+    transition: background var(--trai-speed), border-color var(--trai-speed);
+}
+.trai-card-page .example_button:hover,
+.trai-card-page .view_button:hover { background: var(--trai-hover); filter: none; transform: none; }
+.trai-card-page .example_button:disabled { opacity: .45; cursor: default; }
+.trai-card-page #saveJson { color: var(--trai-accent); border-color: var(--trai-accent) !important; background: var(--trai-active); min-width: 76px; }
+.trai-card-page .btn-confirmation { color: var(--trai-accent); }
+.trai-card-page .card-model-heading {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; margin: 0; padding: 18px 0 10px;
+    border-top: 1px solid var(--trai-line); text-align: left; min-width: 0;
+}
+.trai-card-page .card-model-copy { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.trai-card-page #model-title {
+    color: var(--trai-ink); margin: 0; font-size: clamp(23px, 3vw, 34px);
+    font-weight: 650; letter-spacing: -.035em; line-height: 1.2;
+    padding-left: 3px;
+}
+.trai-card-page #model-title:empty { display: none; }
+.trai-card-page #model-description, .trai-card-page #model-description-compare,
+.trai-card-page #model-pending { font-size: 13px; line-height: 1.6; margin-top: 4px; }
+.trai-card-page #model-description { color: var(--trai-muted); }
+.trai-card-page #model-description-compare { color: var(--trai-danger); }
+.trai-card-page #model-pending { color: var(--yellow-primary); font-size: 12px; }
+.trai-card-page .card-model-copy > div:empty { display: none; }
+.trai-card-page .card-model-stats { display: flex; align-items: center; gap: 14px; padding-top: 12px; flex: 0 0 auto; }
+.trai-card-page #model-quality, .trai-card-page #model-eco { margin: 0; }
+.trai-card-page #model-quality:empty, .trai-card-page #model-eco:empty { display: none; }
+.trai-card-page .quality-circle { width: 38px; height: 38px; display: block; overflow: visible; }
+.trai-card-page .quality-circle circle { stroke-width: 2.6; }
+.trai-card-page .quality-circle circle + circle { stroke-linecap: round; }
+.trai-card-page .quality-text { fill: var(--trai-muted); font-size: 10px; font-weight: 550; }
+.trai-card-page .quality-circle + i { pointer-events: none; }
+.trai-card-page .download-dropdown-menu {
+    top: calc(100% + 6px); right: 0; min-width: 180px;
+    max-width: calc(100vw - 24px); max-height: min(65vh, 420px); overflow-y: auto;
+    padding: 5px; border: 1px solid var(--trai-line); border-radius: var(--trai-radius);
+    background: var(--trai-surface); box-shadow: 0 8px 24px rgba(0,0,0,.10); z-index: 1200;
+}
+.trai-card-page .download-dropdown-item, .trai-card-page .share-btn a {
+    display: block; width: 100%; box-sizing: border-box; text-align: left;
+    padding: 8px 10px; margin: 0; border: 0; border-radius: 4px;
+    background: transparent; color: var(--trai-ink); font: inherit; font-size: 13px;
+    line-height: 1.45; cursor: pointer; white-space: nowrap;
+}
+.trai-card-page .share-btn { padding: 0; border-radius: 4px; }
+.trai-card-page .download-dropdown-item:hover, .trai-card-page .share-btn:hover,
+.trai-card-page .share-btn a:hover { background: var(--trai-hover); }
+.trai-card-page .download-dropdown-menu hr { margin: 4px 5px; border-color: var(--trai-line); }
+.trai-card-page #agent-info.active { color: var(--trai-muted); font-size: 13px; padding: 8px 16px; }
+
+/* 02 — Content navigation */
+.trai-card-page .search_section { margin-top: 16px; padding-bottom: 32px; min-width: 0; }
+.trai-card-page .search_section::before, .trai-card-page .search_section::after { content: none; }
+.trai-card-page .naccs { width: 100%; }
+.trai-card-page .card_view {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start;
+    gap: 4px; margin: 0 0 16px; padding: 4px;
+    width: fit-content; max-width: 100%; box-sizing: border-box;
+    border: 1px solid var(--trai-line); border-radius: var(--trai-radius); background: var(--trai-hover);
+}
+.trai-card-page .card_view div, .trai-card-page #import_selector div {
+    margin: 0; padding: 8px 12px; border: 1px solid transparent;
+    border-radius: var(--trai-radius-sm); color: var(--trai-muted);
+    background: transparent; box-shadow: none; font-size: 13px;
+    font-weight: 500; font-style: normal; line-height: 1.35; text-align: center;
+    cursor: pointer; transition: background var(--trai-speed), color var(--trai-speed);
+}
+.trai-card-page .card_view div:hover, .trai-card-page #import_selector div:hover { color: var(--trai-ink); background: var(--trai-surface); }
+.trai-card-page .card_view div.active, .trai-card-page #import_selector div.active {
+    color: var(--trai-accent); background: var(--trai-surface); border-color: var(--trai-line); font-weight: 650;
+}
+.trai-card-page .card_view .edit-highlighting:not(.active) { color: var(--yellow-primary); }
+.trai-card-page .card-layout { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 16px; }
+.trai-card-page .card-layout:has(> .menu.active) { grid-template-columns: 190px minmax(0,1fr); }
+.trai-card-page .naccs .menu {
+    float: none; width: auto; min-width: 0; margin: 0; top: var(--header-height);
+    align-self: start; padding: 5px; border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius); background: var(--trai-surface);
+}
+.trai-card-page .naccs .menu.active { display: block; position: sticky; }
+.trai-card-page .naccs .menu > div {
+    display: flex; align-items: center; gap: 9px; position: relative;
+    margin: 0 0 3px; padding: 10px 11px; height: auto; min-height: 38px; min-width: 0;
+    box-sizing: border-box; border: 1px solid transparent; border-radius: var(--trai-radius-sm);
+    background: transparent; color: var(--trai-muted); box-shadow: none;
+    font-size: 13px; font-weight: 500; line-height: 1.4; text-align: left;
+    transition: background var(--trai-speed), color var(--trai-speed);
+}
+.trai-card-page .naccs .menu > div:last-child { margin-bottom: 0; }
+.trai-card-page .naccs .menu > div:hover { background: var(--trai-hover); color: var(--trai-ink); box-shadow: none; }
+.trai-card-page .naccs .menu > div.active { color: var(--trai-accent); background: var(--trai-active); font-weight: 650; padding: 10px 11px; }
+/* Preserve JS-controlled square/arrow/loader states; active is independent. */
+.trai-card-page .naccs .menu > div span.light,
+.trai-card-page .naccs .menu > div.active span.light {
+    position: static !important; display: inline-block; flex: 0 0 7px;
+    width: 7px !important; height: 7px !important; margin: 0 !important;
+    border: 0 !important; border-radius: 50% !important;
+    background: var(--yellow-primary) !important;
+}
+.trai-card-page .naccs .menu > div span.light.square { background: var(--trai-danger) !important; }
+.trai-card-page .naccs .menu > div span.light.arrow { background: var(--trai-accent) !important; }
+.trai-card-page .contents { margin: 0; min-width: 0; min-height: 300px; }
+.trai-card-page #history-dropdown { grid-column: 1 / -1; min-width: 0; overflow-x: auto; }
+.trai-card-page #history-dropdown:empty { display: none; }
+.trai-card-page #loading { color: var(--trai-muted); }
+.trai-card-page #loading p { font-size: 13px; margin: 12px 0 0; }
+
+/* 03 — Model sections and rich content */
+.trai-card-page ul.nacc { margin: 0; padding: 0; transition: none; }
+.trai-card-page ul.nacc > li { transform: none; transition: none; }
+.trai-card-page ul.nacc > li section {
+    box-sizing: border-box; min-width: 0; margin: 0 0 16px; padding: 22px 24px;
+    border: 1px solid var(--trai-line); border-radius: var(--trai-radius);
+    background: var(--trai-surface); box-shadow: none; color: var(--trai-ink);
+}
+.trai-card-page ul.nacc li h2 {
+    margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--trai-line);
+    color: var(--trai-ink); font-size: 20px; font-weight: 650; letter-spacing: -.025em; line-height: 1.3;
+}
+.trai-card-page ul.nacc .field {
+    grid-template-columns: minmax(105px, 16.8%) minmax(0,1fr);
+    gap: 8px 20px; padding: 14px 0; border-bottom: 1px solid var(--trai-line);
+    font-size: 14px; line-height: 1.6;
+}
+.trai-card-page ul.nacc .field:last-child { border-bottom: 0; padding-bottom: 2px; }
+.trai-card-page .field-info { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.trai-card-page ul.nacc .field-name { color: var(--trai-muted); font-size: 13px; font-weight: 550; padding-top: 2px; overflow-wrap: anywhere; }
+.trai-card-page ul.nacc .field-name.comparison { color: var(--trai-danger); margin-left: 0; padding-left: 10px; border-left: 2px solid var(--trai-danger); }
+.trai-card-page ul.nacc .field-value { display: block; min-width: 0; padding: 2px 0; color: var(--trai-ink); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--trai-line) transparent; }
+.trai-card-page ul.nacc .field-value::-webkit-scrollbar { width: 7px; height: 7px; }
+.trai-card-page ul.nacc .field-value::-webkit-scrollbar-thumb { background: var(--trai-line); border-radius: 8px; }
+.trai-card-page ul.nacc .field-value a { color: var(--trai-accent); text-underline-offset: 3px; }
+.trai-card-page ul.nacc .field-value p + p { margin-top: 10px; }
+.trai-card-page ul.nacc .field-value img { max-width: 100%; height: auto; }
+.trai-card-page ul.nacc .field-value h1, .trai-card-page ul.nacc .field-value h2,
+.trai-card-page ul.nacc .field-value h3 { font-size: 17px; font-weight: 650; color: var(--trai-ink); letter-spacing: -.02em; margin: 14px 0 6px; padding: 0; border: 0; }
+.trai-card-page .field-value blockquote { margin: 10px 0; padding: 8px 13px; border-left: 3px solid var(--trai-line); background: var(--trai-hover); color: var(--trai-muted); font-style: normal; }
+.trai-card-page .field-value table { border-collapse: collapse; max-width: 100%; font-size: 13px; background: var(--trai-surface); }
+.trai-card-page .field-value table th, .trai-card-page .field-value table td { border: 1px solid var(--trai-line); padding: 8px 10px; color: var(--trai-ink); }
+.trai-card-page .field-value table th { background: var(--trai-hover); font-weight: 600; }
+.trai-card-page .field-value pre, .trai-card-page .field-value code { background: var(--trai-hover) !important; color: var(--trai-ink); font-size: 13px; border-radius: 4px; }
+.trai-card-page .field-value pre { border: 1px solid var(--trai-line); padding: 12px; overflow-x: auto; }
+.trai-card-page .field-value code { padding: 2px 4px; }
+.trai-card-page .field-value pre code { padding: 0; }
+.trai-card-page .field-value span[class*="hljs-"] { color: var(--trai-ink) !important; }
+.trai-card-page .info-tooltip { flex: 0 0 17px; width: 17px; height: 17px; line-height: 15px; margin: 0; border: 1px solid var(--trai-line); background: transparent; color: var(--trai-muted); font-size: 11px; font-weight: 600; }
+.trai-card-page .info-tooltip::after { left: 0; transform: none; bottom: calc(100% + 8px); background: var(--trai-surface); border: 1px solid var(--trai-line); color: var(--trai-ink); box-shadow: 0 8px 24px rgba(0,0,0,.10); max-width: min(320px, 75vw); line-height: 1.55; font-size: 12px; font-weight: 400; }
+.trai-card-page .info-tooltip-modal { width: auto; height: auto; line-height: 1.5; border-radius: var(--trai-radius-sm); padding: 8px; }
+
+/* 04 — Edit mode, autocomplete and table tools */
+.trai-card-page ul.nacc .field-value[contenteditable="true"],
+.trai-card-page ul.nacc .field-value[type="date"]:not([readonly]),
+.trai-card-page .autocomplete-input, .trai-card-page .field-value.dropdown,
+.trai-card-page .text-input {
+    box-sizing: border-box; width: 100%; min-height: 38px; padding: 8px 10px; margin: 0;
+    border: 1px solid var(--trai-line); border-radius: var(--trai-radius-sm);
+    background: var(--trai-surface); color: var(--trai-ink); box-shadow: none;
+    font: inherit; font-size: 14px; line-height: 1.5;
+    transition: border-color var(--trai-speed), box-shadow var(--trai-speed);
+}
+.trai-card-page ul.nacc .field-value[type="date"][readonly] { border: 0; background: transparent; box-shadow: none; margin: 0; cursor: default; }
+.trai-card-page ul.nacc .field-value[contenteditable="true"]:hover,
+.trai-card-page .autocomplete-input:hover, .trai-card-page .field-value.dropdown:hover { border-color: var(--trai-muted); background: var(--trai-surface); }
+.trai-card-page ul.nacc .field-value[contenteditable="true"]:focus,
+.trai-card-page ul.nacc .field-value[type="date"]:not([readonly]):focus,
+.trai-card-page .autocomplete-input:focus, .trai-card-page .field-value.dropdown:focus,
+.trai-card-page .text-input:focus { outline: none; border-color: var(--trai-accent); background: var(--trai-surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--trai-accent) 15%, transparent); }
+.trai-card-page .text-input::placeholder, .trai-card-page .autocomplete-input::placeholder { color: var(--trai-muted); opacity: .8; }
+.trai-card-page .unit { color: var(--trai-muted); }
+.trai-card-page .unit-selector { color: var(--trai-ink); }
+.trai-card-page .unit-selector option { background: var(--trai-surface); color: var(--trai-ink); }
+.trai-card-page .autocomplete-wrapper { min-width: 0; }
+.trai-card-page .autocomplete-suggestions { top: calc(100% + 4px); padding: 4px; border: 1px solid var(--trai-line); border-radius: var(--trai-radius); background: var(--trai-surface); box-shadow: 0 8px 24px rgba(0,0,0,.10); max-height: min(260px, 50vh); }
+.trai-card-page .autocomplete-suggestion, .trai-card-page .autocomplete-group-header { padding: 7px 10px; font-size: 13px; border: 0; background: transparent; color: var(--trai-ink); border-radius: 4px; }
+.trai-card-page .autocomplete-group-header { color: var(--trai-muted); font-size: 12px; font-weight: 650; }
+.trai-card-page .autocomplete-suggestion:hover { background: var(--trai-hover); }
+.trai-card-page .autocomplete-suggestion.selected { color: var(--trai-accent); background: var(--trai-active); }
+.trai-card-page .medium-editor-toolbar .undo-hint, .trai-card-page .medium-editor-table-controls { background: var(--trai-hover); color: var(--trai-muted); border-color: var(--trai-line); }
+.trai-card-page .medium-editor-table-controls button { border: 1px solid var(--trai-line); background: var(--trai-surface); color: var(--trai-ink); border-radius: var(--trai-radius-sm); }
+.trai-card-page .medium-editor-table-controls button:hover { background: var(--trai-hover); }
+.trai-card-page .medium-editor-table-controls button[data-table-action="delete-table"] { color: var(--trai-danger); border-color: var(--trai-danger); }
+
+/* 05 — Dialogs and import workflows: display remains controlled by card.js. */
+.trai-card-page .delete-confirm-screen, .trai-card-page .delete-success-screen, .trai-card-page .card-lock {
+    box-sizing: border-box; padding: 16px; overflow: auto; overscroll-behavior: contain;
+    background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.trai-card-page .delete-confirm-content, .trai-card-page .delete-success-content, .trai-card-page .card-lock-content {
+    box-sizing: border-box; width: 100%; max-width: 480px; max-height: calc(100dvh - 32px);
+    min-height: 0; overflow-y: auto; margin: auto; padding: 26px;
+    border: 1px solid var(--trai-line); border-radius: var(--trai-radius-lg);
+    background: var(--trai-surface); color: var(--trai-ink); box-shadow: var(--trai-shadow);
+    font-size: 14px; line-height: 1.65; text-align: left;
+}
+.trai-card-page #modal-autocomplete-screen .delete-confirm-content { max-width: 580px; }
+.trai-card-page .delete-confirm-content h2, .trai-card-page .delete-success-content h2 {
+    margin: 0 0 12px; color: var(--trai-ink); font-size: 24px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em;
+}
+.trai-card-page #delete-confirm-screen h2, .trai-card-page #popup-error-screen h2 { color: var(--trai-danger); }
+.trai-card-page .delete-confirm-content p, .trai-card-page .delete-success-content p { margin: 0 0 14px; }
+.trai-card-page .delete-confirm-content a { color: var(--trai-accent); text-underline-offset: 3px; }
+.trai-card-page .delete-confirm-content .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.trai-card-page .delete-confirm-content button, .trai-card-page .delete-success-content button, .trai-card-page .card-lock .home_url,
+.trai-card-page .assistants_wrapper .card-button {
+    box-sizing: border-box; width: auto; min-height: 36px; margin: 0; padding: 8px 14px;
+    border: 1px solid var(--trai-line); border-radius: var(--trai-radius-sm);
+    background: var(--trai-surface) !important; color: var(--trai-ink); box-shadow: none; font-size: 14px; font-weight: 550; line-height: 1.4;
+}
+.trai-card-page .delete-confirm-content .buttons button { width: auto !important; margin: 0 !important; }
+.trai-card-page .delete-confirm-content button:hover, .trai-card-page .delete-success-content button:hover, .trai-card-page .card-lock .home_url:hover { background: var(--trai-hover) !important; filter: none; }
+.trai-card-page #confirm-delete-btn { color: var(--trai-danger); background: var(--trai-surface) !important; border-color: var(--trai-danger); }
+.trai-card-page #confirm-report-btn, .trai-card-page #close-error-btn, .trai-card-page #report-success-btn, .trai-card-page .home_url { color: var(--trai-accent); border-color: var(--trai-accent); }
+.trai-card-page .card-dialog-illustration { display: block; width: auto; height: auto; max-width: min(130px, 40%); max-height: 100px; object-fit: contain; margin: 12px auto; }
+.trai-card-page .assistants_wrapper { display: grid; gap: 8px; margin: 12px 0; }
+.trai-card-page .assistants_wrapper .card-button { width: 100% !important; margin: 0 !important; border-color: var(--trai-accent); color: var(--trai-accent); }
+.trai-card-page .card-button .desc h1, .trai-card-page .card-button2 .desc h1 { font-size: 14px; font-weight: 600; color: inherit; }
+.trai-card-page #import_selector { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0 0 14px; border: 1px solid var(--trai-line); border-radius: var(--trai-radius); background: var(--trai-hover); }
+.trai-card-page .import_options { font-size: 14px; color: var(--trai-muted); }
+.trai-card-page #import-error { color: var(--trai-danger); font-size: 13px; margin: 8px 0; }
+.trai-card-page .file-drop-area { height: auto; min-height: 84px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px dashed var(--trai-muted); border-radius: var(--trai-radius); padding: 12px; background: var(--trai-hover); }
+.trai-card-page .file-drop-area.hover, .trai-card-page .file-drop-area:focus-within { border-color: var(--trai-accent); background: var(--trai-active); }
+.trai-card-page .fake-btn { padding: 7px 12px; margin: 0; border: 1px solid var(--trai-line); border-radius: var(--trai-radius-sm); background: var(--trai-surface); color: var(--trai-accent); font-weight: 600; }
+.trai-card-page .file-msg, .trai-card-page .total-size { color: var(--trai-muted); font-size: 12px; }
+.trai-card-page .file-list li { border-color: var(--trai-line); }
+.trai-card-page .progress-bar-file { height: 6px; background: var(--trai-line); }
+.trai-card-page .progress-fill { background: var(--trai-accent); }
+.trai-card-page .modal__bg { background: rgba(0,0,0,.42); backdrop-filter: blur(4px); }
+.trai-card-page .modal__content { background: var(--trai-surface); color: var(--trai-ink); border: 1px solid var(--trai-line); border-radius: var(--trai-radius-lg); box-shadow: var(--trai-shadow); }
+
+/* 06 — History, comparison and notifications */
+.trai-card-page .history-graph text.edge-label, .trai-card-page .history-graph text.self-label { fill: var(--trai-muted); }
+.trai-card-page .history-graph g.node text { fill: var(--trai-ink); }
+.trai-card-page .node-current { fill: var(--trai-active); stroke: var(--trai-accent); filter: none; }
+.trai-card-page .node-related { fill: var(--trai-hover); stroke: var(--trai-muted); }
+.trai-card-page .node-compare { fill: color-mix(in srgb, var(--trai-danger) 15%, var(--trai-surface)); stroke: var(--trai-danger); }
+.trai-card-page .edge { stroke: var(--trai-muted); }
+.trai-card-page .compare-toggle-btn { background: var(--trai-surface); border: 1px solid var(--trai-line); color: var(--trai-accent); padding: 6px 9px; border-radius: var(--trai-radius-sm); font-size: 13px; }
+.trai-card-page .compare-toggle-btn.active { color: var(--trai-danger); }
+.trai-card-page .flash-message { margin: 0 0 12px; padding: 12px 32px 12px 14px; border: 1px solid var(--trai-line); border-radius: var(--trai-radius); background: var(--trai-active); color: var(--trai-ink); box-shadow: none; font: inherit; font-size: 13px; }
+.trai-card-page .flash-message .close { color: var(--trai-muted); }
+.trai-card-page .footer_section { border-top: 1px solid var(--trai-line); }
+.trai-card-page .footer_section_text { color: var(--trai-muted); font-size: 12px; line-height: 1.7; }
+
+/* 07 — Keyboard and responsive behavior */
+.trai-card-page :is(button, a, [role="button"], select, .unit-selector):focus-visible { outline: 2px solid var(--trai-accent); outline-offset: 3px; }
+@media (max-width: 900px) {
+    .trai-card-page .card-layout:has(> .menu.active) { grid-template-columns: minmax(0,1fr); gap: 12px; }
+    .trai-card-page .naccs .menu.active { position: static; display: flex; flex-wrap: wrap; gap: 4px; }
+    .trai-card-page .naccs .menu > div { min-width: 0; flex: 1 1 auto; margin: 0 !important; height: auto; padding: 8px 10px !important; }
+    .trai-card-page ul.nacc > li section { padding: 18px; }
+}
+@media (max-width: 600px) {
+    .trai-card-page .card-header-top { gap: 8px; }
+    .trai-card-page .card-header-actions { margin-left: 0; justify-content: flex-start; }
+    .trai-card-page .card-model-heading { gap: 12px; padding-top: 14px; align-items: flex-start; }
+    .trai-card-page .card-model-stats { gap: 8px; }
+    .trai-card-page .quality-circle { width: 30px; height: 30px; }
+    .trai-card-page .quality-circle + i { font-size: 13px !important; }
+    .trai-card-page .search_section { margin-top: 8px; padding-bottom: 20px; }
+    .trai-card-page .card_view { width: 100%; justify-content: stretch; margin-bottom: 12px; }
+    .trai-card-page .card_view div { flex: 1 1 auto; padding: 8px 6px; font-size: 12px; }
+    .trai-card-page ul.nacc .field { grid-template-columns: minmax(0,1fr); gap: 5px; padding: 12px 0; }
+    .trai-card-page ul.nacc > li section { padding: 15px; }
+    .trai-card-page ul.nacc li h2 { font-size: 18px; }
+    .trai-card-page .delete-confirm-content, .trai-card-page .delete-success-content, .trai-card-page .card-lock-content { padding: 20px; }
+    .trai-card-page .download-dropdown-menu { right: auto; left: 0; }
+    .trai-card-page #assistDropdown { right: 0; left: auto; }
+    .trai-card-page .text-input, .trai-card-page .autocomplete-input, .trai-card-page ul.nacc .field-value[contenteditable="true"] { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .trai-card-page :is(.example_button,.view_button,.menu > div,.card_view div,.field-value,.autocomplete-input,.text-input,.modal,.modal__content,.flash-message,.progress-fill) { transition: none !important; animation: none !important; }
+}
+
+/* 08 — Unified navigation and explicit field editing */
+.trai-card-page .card-header-top { justify-content: flex-start; gap: 20px; }
+.trai-card-page .header #service-logo {  flex-shrink: 0; padding: 0; }
+.trai-card-page .card-model-heading { flex: 1 1 240px; min-width: 0; border-top: 0; border-left: 1px solid var(--trai-line); padding: 0 0 0 20px; gap: 12px; }
+.trai-card-page #model-title { font-size: clamp(19px, 2.3vw, 26px); }
+.trai-card-page #model-description { margin-top: 2px; font-size: 12px; }
+.trai-card-page #model-pending { margin-top: 3px; }
+.trai-card-page .card-model-stats { gap: 10px; padding-top: 8px; }
+.trai-card-page #model-quality { display: none; } /* Info is shown next to Details instead. */
+.trai-card-page .card-comparison-line:not([hidden]) {
+    box-sizing: border-box; width: 100%; padding: 7px 10px; margin: 0;
+    border-top: 2px solid var(--trai-danger); border-radius: 0 0 4px 4px;
+    background: color-mix(in srgb, var(--trai-danger) 6%, var(--trai-surface));
+    color: var(--trai-danger); font-size: 12px; line-height: 1.5;
+}
+.trai-card-page .card-layout, .trai-card-page .card-layout:has(> .menu.active) {
+    grid-template-columns: minmax(185px, 215px) minmax(0, 1fr); gap: 20px;
+}
+.trai-card-page .card-sidebar {
+    position: sticky; top: calc(var(--header-height) + 10px); min-width: 0;
+    max-height: calc(100dvh - var(--header-height) - 24px); overflow-y: auto;
+    padding: 5px; border: 1px solid var(--trai-line); border-radius: var(--trai-radius);
+    background: var(--trai-surface); align-self: start;
+}
+.trai-card-page .card-sidebar .card_view { display: flex; flex-direction: column; align-items: stretch; width: 100%; margin: 0; padding: 0; gap: 2px; border: 0; border-radius: 0; background: transparent; }
+.trai-card-page .card-sidebar .card_view > div {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 5px; text-align: left;
+    padding: 9px 10px; min-height: 34px; font-size: 14px; color: var(--trai-ink);
+    border: 1px solid transparent; border-radius: var(--trai-radius-sm); font-weight: 500;
+}
+.trai-card-page .card-sidebar .card_view > div:hover { background: var(--trai-hover); }
+.trai-card-page .card-sidebar .card_view > div.active { color: var(--trai-accent); background: var(--trai-active); border-color: transparent; font-weight: 650; }
+.trai-card-page #details-info { color: var(--trai-muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.trai-card-page .card-sidebar .menu { display: none; padding: 3px 0 3px 12px; margin: 0 0 2px; border: 0; border-radius: 0; width: auto; position: static; background: transparent; }
+.trai-card-page .card-sidebar .menu.active { display: block; position: static; }
+.trai-card-page .card-sidebar .menu > div { margin: 0 0 1px !important; padding: 6px 9px !important; min-height: 30px; font-size: 13px; }
+.trai-card-page #history-dropdown { grid-column: 2; grid-row: 1; }
+.trai-card-page .contents { grid-column: 2; grid-row: 1; }
+.trai-card-page ul.nacc > li section { padding: 15px 20px; margin-bottom: 10px; }
+.trai-card-page ul.nacc li h2 { margin: 0 0 7px; padding: 0; border: 0; font-size: 19px; }
+.trai-card-page ul.nacc .field { padding: 7px 0; gap: 5px 14px; border: 0; line-height: 1.5; }
+.trai-card-page ul.nacc .field-value { line-height: 1.5; padding-top: 1px; padding-bottom: 1px; }
+.trai-card-page ul.nacc .field.has-field-editor { padding-right: 64px; min-height: 35px; }
+.trai-card-page ul.nacc .field.is-editing { padding-right: 0; padding-top: 33px; }
+.trai-card-page .field-actions { position: absolute; top: 3px; right: 0; display: flex; align-items: center; gap: 4px; z-index: 1; }
+.trai-card-page .field-actions button {
+    border: 1px solid transparent; border-radius: var(--trai-radius-sm); background: transparent;
+    color: var(--trai-muted); padding: 4px 7px; margin: 0; min-height: 26px;
+    font: inherit; font-size: 12px; font-weight: 500; line-height: 1.35; cursor: pointer;
+    white-space: nowrap; box-shadow: none;
+}
+.trai-card-page .field-actions button:hover { color: var(--trai-ink); background: var(--trai-hover); border-color: var(--trai-line); }
+.trai-card-page .field-actions button.field-save { color: var(--trai-accent); border-color: var(--trai-accent); background: var(--trai-active); }
+.trai-card-page .field-actions button:disabled { opacity: .5; cursor: default; }
+.trai-card-page .field-actions button[hidden], .trai-card-page [hidden].field-save-error, .trai-card-page .card-comparison-line[hidden] { display: none !important; }
+.trai-card-page ul.nacc .field.has-unsaved .field-info::after { content: ''; display: inline-block; flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--yellow-primary); }
+.trai-card-page .field-save-error { color: var(--trai-danger); font-size: 12px; line-height: 1.5; }
+.trai-card-page .field-save-error { grid-column: 1 / -1; }
+.trai-card-page .field:not(.is-editing) .autocomplete-input,
+.trai-card-page .field:not(.is-editing) input.field-value[readonly] { border: 0; background: transparent; padding: 1px 0; margin: 0; min-height: 0; height: auto; box-shadow: none; color: var(--trai-ink); cursor: default; }
+.trai-card-page .field:not(.is-editing) .autocomplete-suggestions,
+.trai-card-page .field:not(.is-editing) .unit-selector { display: none !important; }
+.trai-card-page .field.is-editing .unit-selector { display: block; }
+.trai-card-page .field .comparison { color: var(--trai-danger); }
+.trai-card-page ul.nacc .field-value.comparison { border-left: 2px solid var(--trai-danger); padding-left: 9px; }
+.trai-card-page #unsaved-screen { z-index: 3000; }
+.trai-card-page #unsaved-discard { color: var(--trai-danger); }
+/* Preserve the floating MediumEditor popup and its table controls. */
+.trai-card-page .medium-editor-toolbar, .trai-card-page .medium-editor-anchor-preview { z-index: 1500 !important; }
+.trai-card-page .medium-editor-table-controls { z-index: 1501; }
+@media (max-width: 900px) {
+    .trai-card-page .card-layout { grid-template-columns: minmax(155px, 180px) minmax(0,1fr); gap: 12px; }
+    .trai-card-page .card-header-top { gap: 12px; }
+    .trai-card-page .card-model-heading { padding-left: 12px; }
+    .trai-card-page ul.nacc .field { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 600px) {
+    .trai-card-page .card-layout { grid-template-columns: minmax(0,1fr); }
+    .trai-card-page .card-sidebar { position: static; max-height: none; overflow: visible; }
+    .trai-card-page .card-sidebar .card_view { flex-direction: row; }
+    .trai-card-page .card-sidebar .card_view > div { flex: 1; }
+    .trai-card-page .card-sidebar .menu.active { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding-left: 6px; }
+    .trai-card-page .contents, .trai-card-page #history-dropdown { grid-column: 1; grid-row: auto; }
+    .trai-card-page .card-model-heading { order: 2; flex: 1 0 100%; border-left: 0; padding: 5px 0 0; }
+    .trai-card-page .card-header-actions { margin-left: auto; }
+    .trai-card-page ul.nacc > li section { padding: 12px 14px; }
+    .trai-card-page ul.nacc .field.has-field-editor { padding: 5px 0; }
+    .trai-card-page ul.nacc .field.has-field-editor .field-info { padding-right: 62px; min-height: 25px; }
+    .trai-card-page ul.nacc .field.is-editing { padding-top: 33px; }
+    .trai-card-page ul.nacc .field.is-editing .field-info { padding-right: 0; }
+}
+
+/* Final spacing and editor refinements. */
+.trai-card-page ul.nacc .field { padding-block: 5px; }
+.trai-card-page ul.nacc > li section { margin-bottom: 8px; }
+.trai-card-page ul.nacc > li section > hr,
+.trai-card-page ul.nacc > li > div > hr { display: none; }
+.trai-card-page ul.nacc .field.has-field-editor { min-height: 32px; }
+.trai-card-page ul.nacc .field.is-editing { padding-top: 33px; }
+.trai-card-page .field-actions button:focus-visible { outline: 2px solid var(--trai-accent); outline-offset: 2px; }
+.trai-card-page #model-title { margin-bottom: 0; }
+.trai-card-page #model-description { margin-top: 3px; }
+.trai-card-page .card-sidebar .card_view > div:focus-visible,
+.trai-card-page .card-sidebar .menu > div:focus-visible { outline: 2px solid var(--trai-accent); outline-offset: -2px; }
+
+/* 09 — Borderless reading pane and in-pane editing controls */
+.trai-card-page { --trai-info: var(--text-info, #32728b); --trai-warn: var(--yellow-primary, #a67a12); }
+.trai-card-page .card-model-heading { border-left: 0; padding-left: 0; }
+.trai-card-page .contents, .trai-card-page #history-dropdown,
+.trai-card-page ul.nacc > li section { border: 0; outline: 0; box-shadow: none; }
+.trai-card-page .card-pane-heading { color: var(--trai-ink); font-size: 19px; font-weight: 650; letter-spacing: -.025em; margin: 0 0 8px; padding: 0 20px; line-height: 1.4; }
+.trai-card-page .card-pane-heading[hidden], .trai-card-page #delete-parent-link[hidden] { display: none !important; }
+.trai-card-page ul.nacc .field.has-field-editor,
+.trai-card-page ul.nacc .field.has-field-editor.is-editing { padding: 5px 0; }
+.trai-card-page ul.nacc .field.has-field-editor .field-info { padding-right: 0; min-height: 0; }
+/* Keep the Details parent neutral; only the selected subsection is highlighted. */
+.trai-card-page .card-sidebar .card_view > #technical-view.active {
+    color: var(--trai-ink); background: transparent; border-color: transparent; font-weight: 500;
+}
+.trai-card-page .card-sidebar .card_view > #technical-view.active:hover { background: var(--trai-hover); }
+/* Value and controls share a single grid row, even for short values and inputs.
+   The controls stay inside the scroll pane, outside the editable content. */
+.trai-card-page .field-editor-pane {
+    min-width: 0; position: relative; display: grid;
+    grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; align-items: start;
+}
+.trai-card-page .field-editor-pane > :is(.field-value, .autocomplete-wrapper) { grid-column: 1; grid-row: 1; min-width: 0; }
+.trai-card-page .field-editor-pane > .field-actions {
+    grid-column: 2; grid-row: 1; align-self: start;
+    position: sticky; top: 0; right: 0; justify-content: flex-end;
+    width: auto; padding: 0; margin: 0;
+    background: var(--trai-surface); z-index: 2;
+}
+.trai-card-page .field-editor-pane:not(.field-editor-scroll) > .field-actions { position: relative; top: auto; right: auto; }
+.trai-card-page .field-editor-pane > .field-actions button { min-height: 23px; padding: 2px 5px; }
+/* Unit selectors remain absolutely positioned using the existing JS offsets. */
+.trai-card-page .field-editor-pane > .unit-selector { grid-column: auto; grid-row: auto; }
+.trai-card-page .field-actions button.field-edit { color: var(--trai-warn); }
+.trai-card-page .field-actions button.field-edit:hover { color: var(--trai-warn); border-color: var(--trai-warn); }
+.trai-card-page .field-actions button.field-cancel { color: var(--trai-danger); border-color: var(--trai-danger); background: var(--trai-surface); }
+.trai-card-page .field-actions button.field-cancel:hover { background: color-mix(in srgb, var(--trai-danger) 7%, var(--trai-surface)); }
+.trai-card-page .field-editor-pane .autocomplete-suggestions { z-index: 10; }
+.trai-card-page a[href], .trai-card-page a[href]:hover,
+.trai-card-page #service-logo a[href], .trai-card-page ul.nacc .field-value a[href],
+.trai-card-page .share-btn a[href], .trai-card-page .delete-confirm-content a[href] { color: var(--trai-info) !important; }
+.trai-card-page .delete-next-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.trai-card-page .delete-next-actions .delete-next-link { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 36px; margin: 0; padding: 8px 12px; background: transparent; border: 1px solid var(--trai-info); border-radius: var(--trai-radius-sm); font-size: 14px; font-weight: 550; line-height: 1.4; text-decoration: none; }
+.trai-card-page .delete-next-actions .delete-next-link:hover { background: transparent; text-decoration: underline; }
+.trai-card-page #delete-history-status { font-size: 13px; }
+@media (max-width: 600px) { .trai-card-page .card-pane-heading { padding-inline: 14px; } }
+
+
+/* 10 — Header status panels, single-line editor actions and refinement */
+.trai-card-page #service-logo a[href],
+.trai-card-page #service-logo a[href]:hover { color: var(--trai-accent) !important; }
+.trai-card-page .card-status-stack { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.trai-card-page .card-status-stack:not(:has(> :not([hidden]).card-draft-line, > :not([hidden]).card-comparison-line, > #agent-info.active, > #flash-container:not(:empty))) { display: none; }
+.trai-card-page .card-status-panel { box-sizing: border-box; width: 100%; padding: 7px 10px; border-top: 2px solid var(--trai-accent); border-radius: 0 0 4px 4px; background: var(--trai-active); color: var(--trai-ink); font-size: 12px; line-height: 1.5; }
+.trai-card-page #model-pending.card-draft-line { margin: 0; border-top-color: var(--trai-warn); background: color-mix(in srgb, var(--trai-warn) 7%, var(--trai-surface)); color: var(--trai-warn); }
+.trai-card-page #model-pending[hidden] { display: none !important; }
+.trai-card-page #agent-info.active { display: block; padding: 8px 10px; text-align: left; color: var(--trai-ink); font-size: 13px; }
+.trai-card-page #flash-container:empty { display: none; }
+.trai-card-page #flash-container { gap: 5px; z-index: auto; }
+.trai-card-page #flash-container .flash-message { margin: 0; padding: 7px 30px 7px 10px; border: 0; border-top: 2px solid var(--trai-accent); border-radius: 0 0 4px 4px; background: var(--trai-active); }
+.trai-card-page #edit-options { white-space: nowrap; }
+.trai-card-page .field-actions { flex-wrap: nowrap; }
+.trai-card-page .field-actions button { flex: 0 0 auto; }
+.trai-card-page .medium-editor-toolbar { max-width: calc(100vw - 16px); }
+.trai-card-page .medium-editor-toolbar .medium-editor-toolbar-actions { white-space: nowrap; max-width: calc(100vw - 16px); overflow-x: auto; }
+.trai-card-page .medium-editor-toolbar .medium-editor-toolbar-actions li { display: inline-block; float: none; vertical-align: middle; }
+.trai-card-page .medium-editor-table-controls { flex-wrap: nowrap; overflow-x: auto; }
+.trai-card-page .medium-editor-table-controls button { flex: 0 0 auto; white-space: nowrap; }
+/* Keep refinement status within each navigation selector, at its right edge. */
+.trai-card-page.is-refining .card-sidebar .menu > div { display: flex; flex-wrap: nowrap; }
+.trai-card-page.is-refining .card-sidebar .menu > div .light { order: 2; margin-left: auto !important; }
+.trai-card-page.is-refining .card-sidebar .menu > div.section-refining .light { display: none !important; }
+.trai-card-page .refine-section-loader { order: 2; margin-left: auto !important; flex: 0 0 auto; }
+.trai-card-page .refine-section-loader, .trai-card-page .refine-field-loader { position: static !important; display: inline-flex !important; align-items: center; justify-content: center; width: auto !important; height: auto !important; min-width: 21px; padding: 0; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; transform: none !important; animation: none !important; color: var(--trai-accent); }
+.trai-card-page .refine-section-loader::before, .trai-card-page .refine-section-loader::after,
+.trai-card-page .refine-field-loader::before, .trai-card-page .refine-field-loader::after { content: none !important; }
+.trai-card-page .refine-field-loader { min-height: 24px; }
+.trai-card-page .refine-dots { display: inline-flex; gap: 3px; align-items: center; flex: 0 0 auto; color: var(--trai-accent); }
+.trai-card-page .refine-dots > i { display: block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: trai-refine-dot 1.2s ease-in-out infinite; }
+.trai-card-page .refine-dots > i:nth-child(2) { animation-delay: .16s; }
+.trai-card-page .refine-dots > i:nth-child(3) { animation-delay: .32s; }
+@keyframes trai-refine-dot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+.trai-card-page .refine-status-row { display: flex; align-items: center; gap: 8px; }
+.trai-card-page .refine-progress { position: relative; height: 5px; border-radius: 5px; background: var(--trai-line); overflow: hidden; margin-top: 7px; }
+.trai-card-page .refine-progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--trai-accent); transition: width 220ms ease; }
+@media (max-width: 600px) {
+    .trai-card-page #edit-options > .example_button, .trai-card-page #edit-options .card-action-dropdown > .example_button { padding-inline: 5px !important; font-size: 12px; }
+    .trai-card-page #account-name { display: inline-block; max-width: 70px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+}
+@media (prefers-reduced-motion: reduce) { .trai-card-page .refine-dots > i { animation: none; opacity: 1; } .trai-card-page .refine-progress-fill { transition: none; } }
+
+
+/* 11 — Editing toolbar and view navigation */
+/* As on the index, leave font sizing to the shared theme/foundation rules. */
+.trai-card-page .header #service-logo { flex: 0 0 auto; font-weight: 400; letter-spacing: -.035em; white-space: nowrap; padding-top: 5px; }
+.trai-card-page .field-action-buttons { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.trai-card-page .field-actions > [hidden], .trai-card-page #unsaved-screen [hidden] { display: none !important; }
+/* Read-only values keep the inline Edit button. Editing opens a full-width
+   toolbar directly above the value, inside the scrollable pane. */
+.trai-card-page .field.is-editing .field-editor-pane { grid-template-columns: minmax(0,1fr); gap: 4px 0; }
+.trai-card-page .field.is-editing .field-editor-pane > .field-actions {
+    grid-column: 1 / -1; grid-row: 1; width: 100%; min-width: 0;
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start;
+    padding: 3px 4px; gap: 6px; border: 1px solid var(--trai-line); border-radius: var(--trai-radius-sm);
+    background: var(--trai-surface); z-index: 3;
+}
+.trai-card-page .field.is-editing .field-editor-pane > :is(.field-value, .autocomplete-wrapper) { grid-row: 2; grid-column: 1 / -1; width: 100%; }
+.trai-card-page .field-undo-hint { color: var(--trai-muted); font-size: 11px; line-height: 1.25; white-space: nowrap; flex: 0 0 auto; margin-right: auto; }
+.trai-card-page .field-format-options { min-width: 0; max-width: 100%; flex: 0 1 auto; overflow-x: auto; scrollbar-width: thin; }
+/* Reuse the actual toolbar from MediumEditor, including custom extensions. */
+.trai-card-page .medium-editor-toolbar.trai-inline-editor-toolbar {
+    position: static !important; display: flex !important; align-items: center;
+    visibility: visible !important; opacity: 1 !important; transform: none !important;
+    inset: auto !important; width: max-content; min-width: 0; max-width: none;
+    margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; z-index: auto !important;
+}
+.trai-card-page .trai-inline-editor-toolbar::before, .trai-card-page .trai-inline-editor-toolbar::after,
+.trai-card-page .trai-inline-editor-toolbar .undo-hint { display: none !important; }
+.trai-card-page .trai-inline-editor-toolbar .medium-editor-toolbar-actions {
+    margin: 0; padding: 0; width: max-content; max-width: none; overflow: visible; white-space: nowrap;
+}
+.trai-card-page .trai-inline-editor-toolbar .medium-editor-toolbar-actions li { display: inline-block; vertical-align: middle; float: none; }
+.trai-card-page .trai-inline-editor-toolbar .medium-editor-toolbar-actions button {
+    box-sizing: border-box; min-width: 25px; width: auto; height: 26px; min-height: 26px;
+    padding: 3px 6px; margin: 0; border: 1px solid transparent; border-radius: 4px;
+    color: var(--trai-ink); background: transparent; font-size: 13px; line-height: 1.2; box-shadow: none;
+}
+.trai-card-page .trai-inline-editor-toolbar .medium-editor-toolbar-actions button:hover,
+.trai-card-page .trai-inline-editor-toolbar .medium-editor-toolbar-actions .medium-editor-button-active { background: var(--trai-active); color: var(--trai-accent); }
+.trai-card-page .trai-inline-editor-toolbar .medium-editor-toolbar-form { position: static; white-space: nowrap; }
+.trai-card-page #unsaved-error { color: var(--trai-danger); font-size: 13px; }
+@media (max-width: 900px) {
+    .trai-card-page .card-sidebar .card_view { flex-direction: column; }
+    .trai-card-page .card-sidebar .card_view > div { flex: 0 0 auto; width: 100%; }
+    .trai-card-page .card-sidebar .menu.active { display: block; padding-left: 12px; }
+    .trai-card-page .card-sidebar .menu > div { width: 100%; }
+}
+@media (max-width: 600px) {
+    .trai-card-page .field.is-editing .field-editor-pane > .field-actions { gap: 3px; padding: 3px; }
+    .trai-card-page .field-undo-hint { font-size: 10px; white-space: normal; min-width: 34px; max-width: 60px; }
+    .trai-card-page .field-action-buttons { gap: 2px; }
+    .trai-card-page .field-format-options { flex: 1 1 auto; }
+}
+
+/* 12 — Model name and version/description side by side */
+.trai-card-page .card-model-copy {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;
+}
+.trai-card-page #model-title { flex: 0 1 auto; min-width: 0; }
+.trai-card-page #model-description { flex: 0 1 auto; min-width: 0; margin: 0; }
+
+/* 13 — Separate title row, compact header actions and flat editing pane */
+.trai-card-page .card-header-top {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 12px;
+}
+.trai-card-page .card-header-top > .card-model-heading {
+    order: 0; flex: 0 0 auto; padding: 0; margin: 0; border: 0; gap: 0;
+    align-items: center;
+}
+.trai-card-page .card-model-stats { gap: 8px; padding-top: 8px; }
+.trai-card-page .card-header-actions {
+    flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap;
+    margin-left: auto; justify-content: flex-end;
+}
+.trai-card-page .card-header-actions .card-action-group { flex: 0 0 auto; }
+.trai-card-page .card-header-actions #edit-options { white-space: nowrap; }
+.trai-card-page .card-header-actions .example_button { vertical-align: middle; }
+.trai-card-page .card-header-top > #service-logo { margin: 0; width: auto; }
+.trai-card-page #account-name { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
+.trai-card-page #delete-history-status:empty { display: none; }
+.trai-card-page .delete-next-actions #close-success-btn {
+    color: var(--trai-info) !important; border-color: var(--trai-info);
+    background: transparent;
+}
+.trai-card-page .field.is-editing .field-editor-pane { gap: 0; }
+.trai-card-page .field.is-editing .field-editor-pane > .field-actions {
+    box-sizing: border-box; padding: 0 0 5px; margin: 0;
+    border: 0; border-bottom: 1px solid var(--trai-line); border-radius: 0;
+    box-shadow: none;
+}
+/* The separator is the only decoration between toolbar and editable text.
+   No inset editor border, focus shadow, or additional content padding. */
+.trai-card-page ul.nacc .field.is-editing > .field-editor-pane > .field-value,
+.trai-card-page ul.nacc .field.is-editing > .field-editor-pane > .field-value:hover,
+.trai-card-page ul.nacc .field.is-editing > .field-editor-pane > .field-value:focus {
+    box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none; min-height: 1.65em;
+}
+.trai-card-page .field.is-editing .field-value > :first-child { margin-top: 0; }
+.trai-card-page .field.is-editing .field-value > :last-child { margin-bottom: 0; }
+.trai-card-page .field.is-editing .field-editor-pane > .autocomplete-wrapper,
+.trai-card-page .field.is-editing .autocomplete-input { margin: 0; }
+/* Reuse the field tooltip's surface, text, outline and shadow for links.
+   MediumEditor's default theme loads later, so override its visual properties. */
+.trai-card-page .medium-editor-anchor-preview,
+.trai-card-page .medium-editor-toolbar .medium-editor-toolbar-form {
+    box-sizing: border-box; padding: 8px 10px !important;
+    background: var(--trai-surface) !important; color: var(--trai-ink) !important;
+    border: 1px solid var(--trai-line) !important; border-radius: 6px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.10) !important;
+    font-size: 12px !important; font-weight: 400; line-height: 1.55 !important;
+    max-width: min(320px, 75vw); text-align: left;
+}
+.trai-card-page .medium-editor-anchor-preview::before,
+.trai-card-page .medium-editor-anchor-preview::after { display: none !important; }
+.trai-card-page .medium-editor-anchor-preview a,
+.trai-card-page .medium-editor-anchor-preview .medium-editor-toolbar-anchor-preview {
+    color: var(--trai-info) !important; background: transparent !important;
+    font-size: 12px !important; white-space: normal; overflow-wrap: anywhere;
+    display: block; margin: 0; padding: 0;
+}
+.trai-card-page .medium-editor-toolbar .medium-editor-toolbar-form input {
+    background: var(--trai-surface) !important; color: var(--trai-ink) !important;
+    border: 1px solid var(--trai-line) !important; border-radius: 6px;
+    max-width: 100%; font-size: 12px; box-shadow: none;
+}
+.trai-card-page .medium-editor-toolbar .medium-editor-toolbar-form a {
+    color: var(--trai-info) !important; background: transparent !important;
+}
+@media (max-width: 900px) {
+    .trai-card-page .card-header-top { gap: 6px; }
+    .trai-card-page .card-header-actions { gap: 3px; }
+    .trai-card-page .card-header-actions .example_button { padding: 5px 7px !important; }
+}
+@media (max-width: 760px) {
+    .trai-card-page .card-header-top { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 6px; }
+    .trai-card-page .card-header-top > #service-logo { grid-column: 1; grid-row: 1; min-width: 0; }
+    .trai-card-page .card-header-top > #service-logo a { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .trai-card-page .card-header-top > .card-header-actions { grid-column: 2; grid-row: 1; gap: 3px; }
+    /* Statistics may occupy a separate row; action buttons never do. */
+    .trai-card-page .card-header-top > .card-model-heading { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+    .trai-card-page .card-model-heading:not(:has(#model-eco:not(:empty))) { display: none; }
+    .trai-card-page .card-header-actions .header-action-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .trai-card-page .card-header-actions .example_button { min-width: 27px; min-height: 30px; padding: 4px 6px !important; }
+    .trai-card-page .card-header-actions #saveJson { min-width: 0; }
+    .trai-card-page #saveJson[data-dirty-count]::after { content: attr(data-dirty-count); margin-left: 3px; font-size: 11px; }
+    .trai-card-page .card-header-actions .download-dropdown-menu { right: 0; left: auto; }
+}
+@media (max-width: 360px) {
+    .trai-card-page .card-header-top { column-gap: 3px; }
+    .trai-card-page .card-header-actions { gap: 2px; }
+    .trai-card-page .card-header-actions .example_button { min-width: 24px; padding-inline: 4px !important; }
+}
+
+/* 14 — Shared right edge for Edit / Done / Save / Cancel.
+   Keep the same action inset regardless of field length or editor state.
+   The content section uses the same Foundation column gutter as the header. */
+.trai-card-page ul.nacc .field-editor-pane > .field-actions,
+.trai-card-page ul.nacc .field.is-editing .field-editor-pane > .field-actions {
+    justify-self: end;
+    justify-content: flex-end;
+    padding-right: 5px;
+}
+.trai-card-page .field-action-buttons { margin-left: auto; }
+.trai-card-page .search_section > .naccs > .row > .columns { min-width: 0; }
+
+/* 15 — Display-only missing values and Summary heading. */
+.trai-card-page #summary-heading { margin: 0; line-height: 1.3; }
+.trai-card-page ul.nacc > li section.summary-fields { padding-top: 7px; }
+/* Keep the real editor controls intact: the placeholder never enters an input,
+   contenteditable element, Markdown conversion or save payload. */
+.trai-card-page ul.nacc .field-editor-pane > .field-missing-placeholder[hidden] { display: none !important; }
+.trai-card-page ul.nacc .field-editor-pane.shows-missing-value > :is(.field-value:not(.field-missing-placeholder), .autocomplete-wrapper, .unit-selector) { display: none !important; }
+
+/* Automatic same-service URL import */
+.trai-card-page #import-source-hint { margin: 8px 0 12px; color: var(--trai-muted); font-size: 13px; line-height: 1.5; text-align: left; }
+.trai-card-page #import-source-hint.is-error { color: var(--trai-danger); }
+.trai-card-page #import-local-card { width: 100%; margin: 8px 0; border-radius: var(--trai-radius-sm); }
+.trai-card-page #import-local-card[hidden], .trai-card-page #import-source-hint[hidden] { display: none !important; }
+
+/* =====================================================================
+   OPTIONAL — Long-field reading panes
+   Delete this entire final block to remove the long-field background,
+   outline, extra padding and height limit. Ordering remains unchanged.
+   The background is white in the light theme, theme-aware in dark mode.
+   ===================================================================== */
+.trai-card-page {
+    --trai-long-field-height: 400px;
+    --trai-long-field-background: var(--trai-surface, #fff);
+}
+.trai-card-page ul.nacc .field.is-long-field > .field-editor-pane:not(.is-missing-value),
+.trai-card-page ul.nacc .field.is-long-field > .field-value:not(.is-missing-value) {
+    box-sizing: border-box;
+    max-height: var(--trai-long-field-height);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--trai-line) transparent;
+    background: var(--trai-long-field-background);
+    border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius-sm);
+    padding: 8px 10px;
+}
+.trai-card-page ul.nacc .field.is-long-field > .field-value:not(.is-missing-value).comparison {
+    border-left: 2px solid var(--trai-danger);
+}
+.trai-card-page ul.nacc .field.is-long-field > .field-editor-pane:not(.is-missing-value) > .field-actions {
+    background: var(--trai-long-field-background);
+}
+/* Reserve just the long pane's border width in unboxed fields, so the
+   controls share an exact right edge. All scrolling stays in the value,
+   not beside the action buttons, even when a vertical scrollbar appears. */
+.trai-card-page ul.nacc .field:not(.is-long-field) > .field-editor-pane,
+.trai-card-page ul.nacc .field.is-long-field > .field-editor-pane.is-missing-value {
+    padding-right: 1px;
+}
+.trai-card-page ul.nacc .field.is-long-field > .field-editor-pane:not(.is-missing-value) {
+    padding-right: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+}
+.trai-card-page ul.nacc .field.is-long-field > .field-editor-pane:not(.is-missing-value) > :is(.field-value, .autocomplete-wrapper) {
+    min-height: 0;
+    align-self: stretch;
+    overflow: auto;
+}
+/* Editing shares the outer pane edges; no inset content box. */
+.trai-card-page ul.nacc .field.is-long-field.is-editing > .field-editor-pane:not(.is-missing-value) {
+    padding: 0;
+    grid-template-rows: auto minmax(0, 1fr);
 }

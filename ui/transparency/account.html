@@ -12,53 +12,58 @@
     <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/foundation.css"/>
     <link rel="stylesheet" href="css/normalize.css"/>
-    <link rel="stylesheet" href="css/account.css"/>
     <link rel="stylesheet" href="css/card.css"/>
+    <link rel="stylesheet" href="css/account.css"/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="js/shellui.js"></script>
-
 </head>
-<body>
+<body class="trai-account-page">
 <script src="js/themes.js"></script>
 <section class="header">
     <div class="row bigWidth">
         <div class="small-12 medium-12 large-12 columns">
-            <div class="header_wrapper">
-                <div id="service-logo"><a href="index.html" class="title success">Transparent AI</a></div>
-                <p data-hide-in-iframe id="logout-btn" class="hidden warning button"><i class="fa-solid fa-right-from-bracket"></i>&nbsp;&nbsp;Logout</p>
-                <p id="password-open-btn" class="hidden warning button"><i class="fa-solid fa-key"></i>&nbsp;&nbsp;Update password</p>
-                <p class="greet">Welcome <span id="account-name"></span></p>
+            <div class="header_wrapper account-header">
+                <div class="account-header-top">
+                    <div id="service-logo"><a href="index.html" class="title success">Transparent AI</a></div>
+                    <div class="account-header-actions">
+                        <p role="button" tabindex="0" data-hide-in-iframe id="logout-btn" class="hidden warning button account-button"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</p>
+                        <p role="button" tabindex="0" id="password-open-btn" class="hidden warning button account-button"><i class="fa-solid fa-key" aria-hidden="true"></i> Update password</p>
+                    </div>
+                </div>
+                <span id="account-name" hidden aria-hidden="true"></span>
             </div>
         </div>
     </div>
 </section>
-<main class="account_section" id="account-section">
-    <div class="row bigWidth is-admin" style="margin-top:40px; display: none">
+<section class="account_section" id="account-section">
+    <div class="row bigWidth">
         <div class="small-12 medium-12 large-12 columns">
-            <div id="resources"><canvas id="metrics-chart" style="max-height: 300px;"></canvas></div>
-            <div id="pending-users"></div>
-            <div id="registered-users"></div>
-            <div id="theme-selector-container">
-                <label for="theme-selector"><h2>Themes</h2></label>
-                <select name="themes" id="theme-selector">
-                    <option value="system-theme" selected="selected">System</option>
-                    <option value="light-theme">Light</option>
-                    <option value="dark-theme">Dark</option>
-                    <option value="ocean-theme">Ocean</option>
-                </select>
+            <p id="account-feedback" role="status" aria-live="polite" hidden></p>
+            <div id="loading" role="status">Loading…</div>
+            <div class="is-admin" style="display:none">
+                <div id="resources"><canvas id="metrics-chart" style="max-height:300px"></canvas></div>
+                <div id="pending-users"></div>
+                <div id="registered-users"></div>
+                <div id="theme-selector-container">
+                    <h2>Themes</h2>
+                    <select name="themes" id="theme-selector">
+                        <option value="system-theme" selected="selected">System</option>
+                        <option value="light-theme">Light</option>
+                        <option value="dark-theme">Dark</option>
+                        <option value="ocean-theme">Ocean</option>
+                    </select>
+                </div>
+                <div id="cards"></div>
+                <div id="reported"></div>
             </div>
-
-            <div id="cards"></div>
-            <div id="reported"></div>
         </div>
     </div>
-</main>
-
+</section>
 <section data-hide-in-iframe class="footer_section">
     <div class="row bigWidth footer_section_icons">
-        <img class="footer_section_logo" alt="The logo of the Horizon Europe project AI-CODE" src="img/logo_og.png">
-        <img class="footer_section_eu" alt="Funded by the European Union" src="img/logo_FoundedbyEU_black.png">
+        <img class="footer_section_logo" src="img/logo_og.png" alt="Project logo">
+        <img class="footer_section_eu" src="img/logo_FoundedbyEU_black.png" alt="Funded by the European Union">
     </div>
     <div class="row bigWidth footer_section_text">
         Empowering media professionals against disinformation.
@@ -66,37 +71,40 @@
         under grant agreement No. 101135437
     </div>
 </section>
-
-<div id="password-modal-screen" class="delete-confirm-screen" style="display: none;">
+<div id="password-modal-screen" class="delete-confirm-screen" style="display:none" role="dialog" aria-modal="true" aria-labelledby="password-title">
     <div class="delete-confirm-content">
-        <h2>Update password</h2>
-        <div class="title error" id="password-error"></div>
-        <br><br>
-        <label for="password">New password</label><br>
-        <input type="password" id="password" placeholder="New password" class="text-input">
-        <br><br>
-        <label for="password-verify">Verify new password</label><br>
-        <input type="password" id="password-verify" placeholder="Verify password" class="text-input">
-        <br><br><br><br>
+        <h2 id="password-title">Update password</h2>
+        <div class="title error" id="password-error" role="alert"></div>
+        <label for="password">New password</label>
+        <input type="password" id="password" placeholder="New password" class="text-input" autocomplete="new-password">
+        <label for="password-verify">Verify new password</label>
+        <input type="password" id="password-verify" placeholder="Verify password" class="text-input" autocomplete="new-password">
         <div class="buttons">
-            <button id="confirm-password-btn" class="button warning"><i class="fa-solid fa-key"></i>&nbsp;&nbsp;Save</button>
-            <button id="cancel-password-btn" class="button"><i class="fa-solid fa-cancel"></i>&nbsp;&nbsp;Cancel</button>
+            <button type="button" id="confirm-password-btn" class="button warning account-button"><i class="fa-solid fa-key" aria-hidden="true"></i> Save</button>
+            <button type="button" id="cancel-password-btn" class="button account-button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancel</button>
         </div>
     </div>
 </div>
-
-<div id="report-modal-screen" class="delete-confirm-screen" style="display: none;">
+<div id="report-modal-screen" class="delete-confirm-screen" style="display:none" role="dialog" aria-modal="true" aria-labelledby="report-card-name">
     <div class="delete-confirm-content">
-        <h2><span id="report-card-name"></span></h2>
+        <h2 id="report-card-name"></h2>
         <div id="report-list"></div>
         <div class="buttons">
-            <button id="cancel-report-btn" class="button"><i class="fa-solid fa-cancel"></i>&nbsp;&nbsp;Close</button>
+            <button type="button" id="cancel-report-btn" class="button account-button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Close</button>
         </div>
     </div>
 </div>
-
-
-<!-- JS -->
+<div id="delete-drafts-screen" class="account-drafts-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="delete-drafts-title" aria-describedby="delete-drafts-description">
+    <div class="delete-confirm-content">
+        <h2 id="delete-drafts-title">Delete all drafts?</h2>
+        <p id="delete-drafts-description"></p>
+        <p id="delete-drafts-progress" role="status" aria-live="polite" hidden></p>
+        <div class="buttons">
+            <button type="button" id="confirm-delete-drafts" class="error account-button"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete drafts</button>
+            <button type="button" id="cancel-delete-drafts" class="account-button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancel</button>
+        </div>
+    </div>
+</div>
 <script src="js/themes.js"></script>
 <script src="js/bearer.js"></script>
 <script src="js/account/main.js"></script>

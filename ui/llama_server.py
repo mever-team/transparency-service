@@ -22,7 +22,7 @@ matcher = SemanticMatcher(
     fuzzer_weight=0.25,
     promote_filling_simple_fields=0.1)
 prompter = Prompter(
-    Ollama("phi3:latest", name="AI", timeout_secs=60),
+    Ollama("mistral:latest", name="AI", timeout_secs=240),
     description="Phi3 is used to refine the model card.",
     text_preprocessor=text_compression
 )
