@@ -1124,7 +1124,7 @@ body.trai-card-page {
     --trai-accent: var(--green-primary, #287c62);
     --trai-danger: var(--red-primary, #c73e3e);
     --trai-line: color-mix(in srgb, var(--trai-ink) 13%, transparent);
-    --trai-hover: color-mix(in srgb, var(--trai-ink) 4%, var(--trai-surface));
+    --trai-hover: color-mix(in srgb, var(--trai-ink) 2%, var(--trai-surface));
     --trai-shadow: 0 12px 40px rgba(0,0,0,.13);
     --trai-speed: 160ms;
     --trai-active: color-mix(in srgb, var(--trai-accent) 9%, var(--trai-surface));

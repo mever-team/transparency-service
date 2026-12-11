@@ -16,7 +16,7 @@ body {
     --trai-info: var(--text-info, #32728b);
     --trai-danger: var(--red-primary, #c73e3e);
     --trai-line: color-mix(in srgb, var(--trai-ink) 13%, transparent);
-    --trai-hover: color-mix(in srgb, var(--trai-ink) 4%, var(--trai-surface));
+    --trai-hover: color-mix(in srgb, var(--trai-ink) 2%, var(--trai-surface));
     --trai-shadow: 0 12px 40px rgba(0, 0, 0, .13);
     --trai-speed: 160ms;
 
@@ -906,12 +906,11 @@ body {
 /* 11 — Repository landing / browse mode --------------------------------- */
 .trai-index-page [hidden] { display: none !important; }
 .trai-index-page[data-index-view="landing"] #resultsTable { display: none !important; }
-#model-browse { padding: clamp(24px, 5vw, 56px) 0 32px; }
 #model-browse-intro { color: var(--trai-muted); font-size: 15px; line-height: 1.65; margin: 0 0 24px; }
 .model-category-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 4px;
 }
 .model-category {
     box-sizing: border-box;
@@ -919,9 +918,9 @@ body {
     align-items: center;
     gap: 14px;
     min-width: 0;
-    width: 80%;
-    min-height: 84px;
-    padding: 16px;
+    width: 100%;
+    min-height: 50px;
+    padding: 20px 8px;
     margin: 0;
     border: 1px solid var(--trai-surface);
     border-radius: var(--trai-radius);
@@ -930,7 +929,7 @@ body {
     box-shadow: none;
     font: inherit;
     font-size: 15px;
-    font-weight: 550;
+    font-weight: 400;
     text-align: left;
     line-height: 1.4;
     cursor: pointer;
