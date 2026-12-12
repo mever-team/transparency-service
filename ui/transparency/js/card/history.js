@@ -1,265 +1,217 @@
+/* Transparent AI — version history and comparison graph.
+ * Drop-in script; styles are scoped to this component. */
 function compressHistory(historyEdges, hidden, nodeIds) {
     const visible = new Set([...nodeIds].filter(id => !hidden.has(id)));
-    if (visible.size <=1 ) return {compactHistory: [], newRootId: null};
-    const newRootId = Math.min(...visible);   // smallest visible id → new root
     const children = new Map();
-    for (const [u, v, msg] of historyEdges) {
-        if (!children.has(u)) children.set(u, []);
-        children.get(u).push({id: v, msg});
-    }
     const compactHistory = [];
-    const stack = [{visibleAncestor: newRootId, node: newRootId}];
-    const visited = new Set();
-    while (stack.length) {
-        const {visibleAncestor, node} = stack.pop();
-        if (visited.has(node)) continue;
-        visited.add(node);
-        const out = children.get(node) || [];
-        for (const {id: nb, msg} of out) {
-            if (hidden.has(nb)) {
-                stack.push({visibleAncestor, node: nb});
-                continue;
-            }
-            compactHistory.push([visibleAncestor, nb, msg]);
-            stack.push({visibleAncestor: nb, node: nb});
+    for (const [u, v, msg] of historyEdges) {
+        if (u === v) {
+            if (visible.has(u)) compactHistory.push([u, v, msg]);
+            continue;
+        }
+        if (!children.has(u)) children.set(u, []);
+        children.get(u).push([v, msg]);
+    }
+    // Connect visible descendants through hidden drafts without exposing
+    // their identity, version or edit messages. Keep separate visible roots.
+    for (const start of visible) {
+        const seen = new Set([start]);
+        const pending = [...(children.get(start) || [])];
+        while (pending.length) {
+            const [next, msg] = pending.pop();
+            if (seen.has(next)) continue;
+            seen.add(next);
+            if (visible.has(next)) compactHistory.push([start, next, msg]);
+            else for (const edge of children.get(next) || []) pending.push(edge);
         }
     }
-    return {compactHistory, newRootId};
+    return {compactHistory, newRootId: visible.size ? Math.min(...visible) : null};
 }
 
-function relaxLayout(yPos, depth, adj, hasLabel, Y_SPACING) {
-    const byDepth = new Map();
-    depth.forEach((d, id) => {if (!byDepth.has(d)) byDepth.set(d, []);byDepth.get(d).push(id);});
-    const MIN_GAP = new Map();
-    depth.forEach((_, id) => MIN_GAP.set(id, hasLabel.has(id) ? Y_SPACING * 1.6 : Y_SPACING));
-    const ITERATIONS = 500;
-    const SPRING_K = 0.03;
-    const REPEL_K = 1.5;
-    for (let it = 0; it < ITERATIONS; it++) {
-        const force = new Map();
-        depth.forEach((_, id) => force.set(id, 0));
-        adj.forEach((neighbors, u) => {
-            neighbors.forEach(v => {
-                if (v <= u) return; // each edge once
-                const diff = yPos.get(v) - yPos.get(u);
-                const pull = diff * SPRING_K;
-                force.set(u, force.get(u) + pull);
-                force.set(v, force.get(v) - pull);
-            });
-        });
-        byDepth.forEach(ids => {
-            const sorted = [...ids].sort((a, b) => yPos.get(a) - yPos.get(b));
-            for (let i = 0; i < sorted.length - 1; i++) {
-                const a = sorted[i], b = sorted[i + 1];
-                const gap = yPos.get(b) - yPos.get(a);
-                const needed = (MIN_GAP.get(a) + MIN_GAP.get(b)) / 2;
-                if (gap < needed) {
-                    const push = (needed - gap) * REPEL_K;
-                    force.set(a, force.get(a) - push);
-                    force.set(b, force.get(b) + push);
-                }
-            }
-        });
-        depth.forEach((_, id) => yPos.set(id, yPos.get(id) + force.get(id)));
-    }
+function installHistoryStyles() {
+    if (document.getElementById('trai-history-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'trai-history-styles';
+    style.textContent = `
+.trai-history {
+    --hg-surface:var(--trai-surface,var(--bg-primary,#fff));
+    --hg-ink:var(--trai-ink,var(--text-primary,#20252b));
+    --hg-muted:var(--trai-muted,var(--text-secondary,#626b75));
+    --hg-accent:var(--trai-accent,var(--green-primary,#287c62));
+    --hg-warn:var(--trai-warn,var(--yellow-primary,#a67a12));
+    --hg-compare:var(--trai-danger,var(--red-primary,#c73e3e));
+    --hg-line:var(--trai-line,color-mix(in srgb,var(--hg-ink) 13%,transparent));
+    min-width:0; width:100%; box-sizing:border-box; color:var(--hg-ink);
+    font:inherit; font-size:13px; line-height:1.45;
+}
+.trai-history .hg-toolbar {display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 16px;margin:0 0 10px;}
+.trai-history .hg-toggle {display:inline-flex;align-items:center;gap:7px;float:none;margin:0;min-height:32px;padding:6px 10px;border:1px solid var(--hg-line);border-radius:6px;background:var(--hg-surface);color:var(--hg-ink);font:inherit;font-weight:500;line-height:1.35;cursor:pointer;box-shadow:none;text-transform:none;}
+.trai-history .hg-toggle:hover {border-color:var(--hg-muted);}
+.trai-history .hg-toggle[aria-pressed=true] {border-color:var(--hg-accent);color:var(--hg-accent);background:color-mix(in srgb,var(--hg-accent) 7%,var(--hg-surface));}
+.trai-history .hg-help {margin:0 0 12px;color:var(--hg-muted);font-size:13px;}
+.trai-history .hg-viewport {max-width:100%;overflow:auto;box-sizing:border-box;border:1px solid var(--hg-line);border-radius:10px;background:color-mix(in srgb,var(--hg-ink) 2%,var(--hg-surface));scrollbar-width:thin;}
+.trai-history .hg-stage {position:relative;box-sizing:border-box;min-width:100%;}
+.trai-history .hg-edges {position:absolute;inset:0;display:block;max-width:none;pointer-events:none;overflow:visible;}
+.trai-history .hg-edge {fill:none;stroke:var(--hg-muted);stroke-width:1.3;stroke-opacity:.72;}
+.trai-history .hg-edge-text {font:inherit;font-size:11px;fill:var(--hg-muted);paint-order:stroke;stroke:color-mix(in srgb,var(--hg-ink) 2%,var(--hg-surface));stroke-width:5px;stroke-linejoin:round;pointer-events:auto;}
+.trai-history .hg-card {position:absolute;display:flex;flex-direction:column;justify-content:center;gap:3px;box-sizing:border-box;margin:0;padding:10px 12px;text-align:left;border:1px solid var(--hg-line);border-radius:8px;background:var(--hg-surface);color:var(--hg-ink);text-decoration:none;box-shadow:none;line-height:1.35;overflow:hidden;}
+.trai-history .hg-card:hover {border-color:var(--hg-muted);background:color-mix(in srgb,var(--hg-ink) 3%,var(--hg-surface));color:var(--hg-ink);text-decoration:none;}
+.trai-history .hg-card.is-current {border-color:var(--hg-accent);background:color-mix(in srgb,var(--hg-accent) 6%,var(--hg-surface));}
+.trai-history .hg-card.is-compared {border-color:var(--hg-compare);background:color-mix(in srgb,var(--hg-compare) 6%,var(--hg-surface));}
+.trai-history .hg-card.is-draft:not(.is-current):not(.is-compared) {border-color:var(--hg-warn);}
+.trai-history .hg-card:focus-visible,.trai-history .hg-toggle:focus-visible,.trai-history .hg-viewport:focus-visible {outline:2px solid var(--hg-accent);outline-offset:-2px;}
+.trai-history .hg-name {font-size:14px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.trai-history .hg-version {font-size:12px;font-weight:500;color:var(--hg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.trai-history .hg-message {font-size:12px;color:var(--hg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.trai-history .is-draft .hg-version {color:var(--hg-warn);}
+.trai-history .hg-empty {margin:0;padding:14px 0;color:var(--hg-muted);}
+@media (max-width:650px) {.trai-history .hg-toolbar{gap:8px}}
+`;
+    document.head.appendChild(style);
 }
 
 function renderHistoryGraph(history, currentId, container) {
-    const nohistrory =  "<div style='color:var(--text-primary);'>No related model card versions or publicly available derivatives by other users.</div>";
-    if (!history) {
-        container.innerHTML = nohistrory;
-        return;
-    }
-    let compareMode = false;
+    installHistoryStyles();
+    container.replaceChildren();
+    const el = (tag, cls, text) => {
+        const item = document.createElement(tag);
+        if (cls) item.className = cls;
+        if (text !== undefined) item.textContent = text;
+        return item;
+    };
+    const panel = el('div', 'trai-history');
+    container.appendChild(panel);
+    const empty = () => panel.appendChild(el('p', 'hg-empty', 'No related model card versions or publicly available derivatives by other users.'));
+    if (!Array.isArray(history?.edges) || !history.info) { empty(); return; }
+    currentId = Number(currentId);
     const compareToId = Number(new URLSearchParams(window.location.search).get('compareto')) || null;
-
-    let node_info = history.info;
-    history = history.edges; // dict from node id to tuple (username, version)
-    if (!history || history.length === 0 || history.length<2) {
-        container.innerHTML = nohistrory;
-        return;
-    }
+    const user = typeof loggedUser === 'undefined' ? null : loggedUser;
+    const nodeInfo = history.info;
+    const validId = id => Number.isSafeInteger(id) && id > 0;
+    const sourceEdges = history.edges.filter(edge => Array.isArray(edge) && edge.length >= 2)
+        .map(([u, v, msg]) => [Number(u), Number(v), String(msg ?? '')])
+        .filter(([u, v]) => validId(u) && validId(v));
     const nodeIds = new Set();
-    history.forEach(([u, v]) => {
-        nodeIds.add(u);
-        nodeIds.add(v);
-    });
-    const hidden = new Set();
-    nodeIds.forEach(u => {if(!node_info[u][1].length && node_info[u][0]!==loggedUser) hidden.add(u)});
-    let rootId = Math.min(...nodeIds);
-    const {compactHistory, newRootId} = compressHistory(history, hidden, nodeIds);
-    history = compactHistory;
-    rootId = newRootId;
-    if (history.length<2) {
-        container.innerHTML = nohistrory;
-        return;
+    for (const [u, v] of sourceEdges) { nodeIds.add(u); nodeIds.add(v); }
+    const hidden = new Set([...nodeIds].filter(id => {
+        const info = nodeInfo[id];
+        return !Array.isArray(info) || (!info[1] && (!user || info[0] !== user));
+    }));
+    const visible = [...nodeIds].filter(id => !hidden.has(id)).sort((a,b) => a-b);
+    if (visible.length < 2) { empty(); return; }
+    const {compactHistory} = compressHistory(sourceEdges, hidden, nodeIds);
+    const adj = new Map(visible.map(id => [id, new Set()]));
+    const selfLabels = new Map(), incomingMessages = new Map(), edges = [];
+    for (const [u,v,msg] of compactHistory) {
+        if (u === v) { if (msg) selfLabels.set(u,msg); continue; }
+        adj.get(u).add(v); adj.get(v).add(u); edges.push([u,v,msg]);
+        if (msg) { if (!incomingMessages.has(v)) incomingMessages.set(v,[]); incomingMessages.get(v).push(msg); }
     }
 
-    const btn = document.createElement('button');
-    btn.className = 'compare-toggle-btn';
-    btn.textContent = 'compare: off (click on version to open it)';
-    $(btn).on('click', () => {
-        compareMode = !compareMode;
-        btn.classList.toggle('active', compareMode);
-        btn.textContent = compareMode?'compare: click on a version to compare':'compare: off (click on version to open it)'
-    });
-    container.appendChild(btn);
-
-
-    const X_SPACING = 200;
-    const Y_SPACING = 35;
-    const NODE_RADIUS = 10;
-    const adj = new Map();
-    const edges = [];
-    const selfLabels = new Map();
-
-    history.forEach(([u, v, msg]) => {
-        if(u === v) {
-            if (msg) selfLabels.set(u, {
-                line1: (node_info[u][1].length===0?"[DRAFT] ":(node_info[u][1]!==msg)?(node_info[u][1]+" "):"")+msg,
-                line2: "by " + node_info[u][0]
-            });return;
-        }
-        if (!adj.has(u)) adj.set(u, new Set());
-        if (!adj.has(v)) adj.set(v, new Set());
-        adj.get(u).add(v);
-        adj.get(v).add(u);
-        edges.push([u, v, msg || ""]);
-    });
-
-    const depth = new Map([[rootId, 0]]);
-    const tree = new Map([[rootId, []]]);
-    const queue = [rootId];
-    while (queue.length) {
-        const n = queue.shift();
-        const d = depth.get(n);
-        for (const nb of adj.get(n) || []) {
-            if (depth.has(nb)) continue;
-            depth.set(nb, d + 1);
-            tree.get(n).push(nb);
-            tree.set(nb, []);
-            queue.push(nb);
+    // Deterministic tree/forest layout: leaves occupy separate rows; each
+    // parent is centered above its descendants' vertical span.
+    const depth = new Map(), tree = new Map(), order = [], roots = [];
+    for (const root of visible) {
+        if (depth.has(root)) continue;
+        roots.push(root); depth.set(root,0); tree.set(root,[]);
+        const queue = [root];
+        for (let i=0;i<queue.length;i++) {
+            const id = queue[i]; order.push(id);
+            for (const nb of [...adj.get(id)].sort((a,b)=>a-b)) {
+                if (depth.has(nb)) continue;
+                depth.set(nb,depth.get(id)+1); tree.set(nb,[]); tree.get(id).push(nb); queue.push(nb);
+            }
         }
     }
-
-    const yPos = new Map([[rootId, 0]]);
-
-    function layout(node) {
-        const kids = tree.get(node);
-        if (!kids || kids.length === 0) return;
-        if (kids.length === 1) {
-            yPos.set(kids[0], yPos.get(node));
-            layout(kids[0]);
-            return;
+    const W=184, H=94, X=322, Y=138, PAD=20;
+    const y = new Map(); let row=0;
+    for (const root of roots) {
+        const stack = [root];
+        while (stack.length) {
+            const id=stack.pop(), kids=tree.get(id);
+            if (!kids.length) { y.set(id,row++*Y+PAD+H/2); continue; }
+            for (let i=kids.length-1;i>=0;i--) stack.push(kids[i]);
         }
-        kids.forEach((child, i) => {
-            const offset = Math.ceil((i + 1) / 2) * Y_SPACING;
-            const sign = i % 2 === 0 ? -1 : 1;
-            yPos.set(child, yPos.get(node) + sign * offset);
-            layout(child);
-        });
     }
+    for (let i=order.length-1;i>=0;i--) {
+        const id=order[i], kids=tree.get(id);
+        if (kids.length) y.set(id,(y.get(kids[0])+y.get(kids[kids.length-1]))/2);
+    }
+    const x = id => PAD+depth.get(id)*X;
+    const width=PAD*2+Math.max(...depth.values())*X+W;
+    const height=PAD*2+(row-1)*Y+H;
 
-    layout(rootId);
-    relaxLayout(yPos, depth, adj, selfLabels, Y_SPACING);
-
-    const ys = Array.from(yPos.values());
-    const minY = Math.min(...ys);
-    const LABEL_HEADROOM = 40; // room above the topmost node for its two-line label
-    yPos.forEach((v, k) => yPos.set(k, v - minY + LABEL_HEADROOM));
-
-    const maxDepth = Math.max(...depth.values());
-    const width = (maxDepth + 1) * X_SPACING + 80;
-    const height = Math.max(...yPos.values()) + 20;
-
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", width);
-    svg.setAttribute("height", height);
-    svg.classList.add("history-graph");
-
-    const defs = document.createElementNS(svg.namespaceURI, "defs");
-    defs.innerHTML = `
-      <marker id="arrow-head"
-              markerWidth="10"
-              markerHeight="10"
-              refX="15"
-              refY="3"
-              orient="auto"
-              markerUnits="strokeWidth">
-        <path d="M0,0 L9,3 L0,6 Z" fill="#79CFDC"/>
-      </marker>`;
-    svg.appendChild(defs);
-
-    edges.forEach(([u, v, msg]) => {
-        if (!depth.has(u) || !depth.has(v)) return;
-        const x1 = depth.get(u) * X_SPACING + 40;
-        const y1 = yPos.get(u);
-        const x2 = depth.get(v) * X_SPACING + 40;
-        const y2 = yPos.get(v);
-        const line = document.createElementNS(svg.namespaceURI, "line");
-        line.setAttribute("x1", x1);
-        line.setAttribute("y1", y1);
-        line.setAttribute("x2", x2);
-        line.setAttribute("y2", y2);
-        line.setAttribute("marker-end", "url(#arrow-head)");
-        line.classList.add("edge");
-        svg.appendChild(line);
-        if (msg) {
-            const t = document.createElementNS(svg.namespaceURI, "text");
-            t.setAttribute("x", (x1 + x2) / 2);
-            t.setAttribute("y", (y1 + y2) / 2 - 8);
-            t.setAttribute("text-anchor", "middle");
-            t.setAttribute("pointer-events", "none");
-            t.classList.add("edge-label");
-            t.textContent = msg;
-            svg.appendChild(t);
+    const toolbar=el('div','hg-toolbar');
+    const toggle=el('button','hg-toggle','Compare versions');
+    toggle.type='button'; toggle.setAttribute('aria-pressed','false');
+    toolbar.appendChild(toggle); panel.appendChild(toolbar);
+    const help=el('p','hg-help','Select a version to open its model card.');
+    help.setAttribute('aria-live','polite'); panel.appendChild(help);
+    const viewport=el('div','hg-viewport'); viewport.tabIndex=0;
+    viewport.setAttribute('role','region'); viewport.setAttribute('aria-label','Scrollable version history graph');
+    const stage=el('div','hg-stage'); stage.style.width=width+'px';stage.style.height=height+'px';
+    viewport.appendChild(stage);panel.appendChild(viewport);
+    const NS='http://www.w3.org/2000/svg';
+    const svgEl=(tag,attrs,text)=>{const item=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs||{}))item.setAttribute(k,String(v));if(text!==undefined)item.textContent=text;return item;};
+    const svg=svgEl('svg',{class:'hg-edges',width,height,viewBox:`0 0 ${width} ${height}`,'aria-hidden':'true'});
+    const markerId='trai-history-arrow';
+    const defs=svgEl('defs'), marker=svgEl('marker',{id:markerId,markerWidth:7,markerHeight:7,refX:6,refY:3.5,orient:'auto',markerUnits:'userSpaceOnUse'});
+    marker.appendChild(svgEl('path',{d:'M0 0 L6 3.5 L0 7 Z',fill:'var(--hg-muted)'}));defs.appendChild(marker);svg.appendChild(defs);
+    // Curves begin/end at the card boundaries rather than underneath labels.
+    const labels=[];
+    for(const [u,v,msg] of edges){
+        const forward=x(v)>=x(u), same=depth.get(u)===depth.get(v);
+        const x1=x(u)+(forward?W:0),x2=x(v)+(forward?0:W),y1=y.get(u),y2=y.get(v);
+        const mid=(x1+x2)/2, bend=same?x(u)+W+24:mid;
+        const start=same?x(u)+W:x1,end=same?x(v)+W:x2;
+        svg.appendChild(svgEl('path',{class:'hg-edge',d:`M${start},${y1} C${bend},${y1} ${bend},${y2} ${end},${y2}`,'marker-end':`url(#${markerId})`}));
+        if(msg){
+            const short=Array.from(msg);const text=short.length>19?short.slice(0,18).join('')+'…':msg;
+            const label=svgEl('text',{class:'hg-edge-text',x:same?bend:mid,y:(y1+y2)/2-8,'text-anchor':'middle'},text);
+            label.appendChild(svgEl('title',{},msg)); labels.push(label);
         }
+    }
+    for(const label of labels)svg.appendChild(label);
+    stage.appendChild(svg);
+    let compareMode=false;
+    const cards=new Map();
+    const href=id=>compareMode?`model_card.html?id=${currentId}&compareto=${id}`:`model_card.html?id=${id}`;
+    for(const id of order){
+        const [owner,version]=nodeInfo[id], draft=!version;
+        const incoming=incomingMessages.get(id)||[];
+        const selfMessage=selfLabels.get(id)||'';
+        const message=(selfMessage !== String(version) ? selfMessage : '') || incoming[0] || '';
+        const author=String(owner??'');
+        const versionText=draft?'Draft':(/^version\s/i.test(String(version)) ? String(version) : 'Version '+String(version));
+        const messageText=[message,author?'by '+author:''].filter(Boolean).join(' ');
+        const status=id===currentId?'Current card':id===compareToId?'Compared card':'';
+        const link=el('a','hg-card'+(id===currentId?' is-current':id===compareToId?' is-compared':'')+(draft?' is-draft':''));
+        Object.assign(link.style,{left:x(id)+'px',top:(y.get(id)-H/2)+'px',width:W+'px',height:H+'px'});
+        link.href=href(id);
+        const name=el('span','hg-name','Loading model name…');
+        link.append(name,el('span','hg-version',versionText));
+        if(messageText)link.appendChild(el('span','hg-message',messageText));
+        const updateTitle=()=>{link.title=[name.textContent,versionText,messageText,...incoming.filter(msg=>msg!==message),status].filter(Boolean).join('\n');};
+        updateTitle();
+        // History metadata only contains owner and version; request titles
+        // for visible cards only, using the existing read-only endpoint.
+        fetch('/transparency/card/'+id+'/title',{credentials:'same-origin'})
+            .then(response=>{if(!response.ok)throw new Error('Title unavailable');return response.json();})
+            .then(title=>{if(link.isConnected){name.textContent=typeof title==='string' && title.trim()?title:'Untitled model';updateTitle();}})
+            .catch(()=>{if(link.isConnected){name.textContent='Model name unavailable';updateTitle();}});
+        if(id===currentId)link.setAttribute('aria-current','page');
+        cards.set(id,link);stage.appendChild(link);
+    }
+    toggle.addEventListener('click',()=>{
+        compareMode=!compareMode;toggle.setAttribute('aria-pressed',String(compareMode));
+        toggle.textContent=compareMode?'Compare: on':'Compare versions';
+        help.textContent=compareMode?'Select a version to compare with the current card.':'Select a version to open its model card.';
+        for(const [id,link] of cards)link.href=href(id);
     });
-
-    depth.forEach((d, id) => {
-        const x = d * X_SPACING + 40;
-        const y = yPos.get(id)+6;
-        const g = document.createElementNS(svg.namespaceURI, "g");
-        g.classList.add("node");
-        const c = document.createElementNS(svg.namespaceURI, "circle");
-        c.setAttribute("cx", x);
-        c.setAttribute("cy", y);
-        c.setAttribute("r", NODE_RADIUS);
-        c.classList.add(id === currentId ? "node-current" : id === compareToId ? "node-compare" : "node-related");
-        g.appendChild(c);
-        if (selfLabels.has(id)) {
-            const { line1, line2 } = selfLabels.get(id);
-            const label = document.createElementNS(svg.namespaceURI, "text");
-            label.setAttribute("x", x-30);
-            label.setAttribute("y", y - NODE_RADIUS - 6-16);
-            label.setAttribute("text-anchor", "left");
-            label.setAttribute("pointer-events", "none");
-            label.classList.add("node-label");
-
-            const tspan1 = document.createElementNS(svg.namespaceURI, "tspan");
-            tspan1.setAttribute("x", x-30);
-            tspan1.setAttribute("dy", "0");
-            tspan1.textContent = line1;
-
-            const tspan2 = document.createElementNS(svg.namespaceURI, "tspan");
-            tspan2.setAttribute("x", x-30);
-            tspan2.setAttribute("dy", "1.2em");
-            tspan2.classList.add("self-label"); // reuse existing italic style for the "by" line
-            tspan2.textContent = line2;
-
-            label.appendChild(tspan1);
-            label.appendChild(tspan2);
-            g.appendChild(label);
-        }
-        g.style.cursor = "pointer";
-        $(g).on("click", () => {
-            const url = compareMode
-                ? `model_card.html?id=${currentId}&compareto=${id}`
-                : `model_card.html?id=${id}`;
-            window.location.href = url;
-        });
-        svg.appendChild(g);
+    // Keep the current version in view when opening a wide history.
+    requestAnimationFrame(()=>{
+        if(!viewport.isConnected||!cards.has(currentId))return;
+        const center=x(currentId)+W/2;
+        viewport.scrollLeft=Math.max(0,center-viewport.clientWidth/2);
     });
-
-    container.appendChild(svg);
 }

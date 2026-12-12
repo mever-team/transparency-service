@@ -1862,3 +1862,18 @@ body.trai-card-page {
     padding: 0;
     grid-template-rows: auto minmax(0, 1fr);
 }
+
+.trai-card-page #agent-info.active,
+.trai-card-page #flash-container .refinement-energy-message {
+    border-top: 2px solid var(--trai-warn);
+    background: color-mix(in srgb, var(--trai-warn) 7%, var(--trai-surface));
+    color: var(--trai-warn);
+}
+
+.trai-card-page .refine-dots {
+    color: var(--trai-warn);
+}
+
+.trai-card-page .refine-progress-fill {
+    background: var(--trai-warn);
+}

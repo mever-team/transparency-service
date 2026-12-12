@@ -22,7 +22,7 @@ import re
 import pathlib
 from typing import Any
 from email_validator import validate_email, EmailNotValidError
-
+from html import escape
 
 def exists(condition:str|ModelCardEntry|Any|None, message: str):
     # empty strings are allowed
@@ -448,8 +448,8 @@ def serve(
         # All search branches use exactly the same filters and bound values.
         conditions = ['cards.quality >= ?']
         args = [quality_limit]
-        if not data.get('drafts', False):
-            conditions.append("cards.desc <> ''")
+        if not data.get('drafts', False): conditions.append("cards.desc <> ''")
+        else: abort(400, "Public visibility of draft cards has been phased out.")
         if owner:
             conditions.append('LOWER(cards.user) = ?')
             args.append(owner)
@@ -643,35 +643,111 @@ def serve(
     def get_assistants(token: str):
         return jsonify([{"name": key, "desc": value.description} for key, value in assistants.items()])
 
-    @app.route(domain_prefix+'/banner/<int:card_id>', methods=['GET'])
+    @app.route(domain_prefix + '/banner/<int:card_id>', methods=['GET'])
     def get_banner(card_id: int):
-        url = url_for("get_banner_raw", card_id=card_id, _external=True, _scheme=request.scheme)
-        banner = f"""<iframe frameborder="0" src="{url}" width="500" height="300">
-<a href="{url}" target="_blank">Trai model card.</a></iframe>"""
-        escaped_banner = banner.replace("<","&lt;").replace(">","&gt;")
-        return f"""
-        <div>
-        {banner}
-        </div>
-        To display the above banner in your website, copy the following:<br>
-        <pre>{escaped_banner}</pre>
-        """
-    @app.route(domain_prefix+'/banner/raw/<int:card_id>', methods=['GET'])
+        from html import escape
+
+        url = escape(url_for("get_banner_raw", card_id=card_id, _external=True))
+        banner = f'<iframe src="{url}" width="320" height="300" title="Transparent AI model card" style="border:0;max-width:100%;"><a href="{url}" target="_blank" rel="noopener noreferrer">TrAI model card</a></iframe>'
+
+        return (
+            f'<div>{banner}</div>'
+            'To display the above banner in your website, copy the following:<br>'
+            f'<pre style="white-space:pre-wrap;overflow-wrap:anywhere;">{escape(banner)}</pre>'
+        )
+
+    @app.route(domain_prefix + '/banner/raw/<int:card_id>', methods=['GET'])
     def get_banner_raw(card_id: int):
-        found = find_card(card_id)
-        found_card = exists(found, "Model card does not exist, has been made private, or has been deleted.")
+        from html import escape
+        from math import isfinite
+
+        found_card = exists(
+            find_card(card_id),
+            "Model card does not exist, has been made private, or has been deleted."
+        )
         card = found_card.card
-        if card.overview.version=="": abort(404, description="Model card does not exist, has been made private, or has been deleted.")
-        version = card.overview.version
-        creator = card.overview.creator
-        if creator: creator = "from "+creator
-        creator = "- "+creator+"  uploaded by "+found_card.creator
-        overview = card.overview.description
-        # TODO: the next sline is an utter hack - I don't know how to do it properly
-        url = url_for("get_banner_raw", card_id=card_id, _external=True).replace("/banner/raw/","/model_card.html?id=")
-        if "<img" in overview: overview = ""
-        if len(overview) > 120: overview = overview[:(120 - 3)] + "..."
-        return f"""<div style="background: var(--aicode-primary);color: var(--text-primary);padding:10px 10px;border-radius:8px"><a href="{url}" target="_blank"><b style="color:#79CFDC;font-size:1.2rem">{card.title} <span style="color:var(--yellow-primary);float:right">{card.quality()*100:.0f}% info</span></b></a><br>{version} {creator}<br><p style="color:#7c7c7c">{overview}</p></div>"""
+
+        if not card.overview.version:
+            abort(404, description="Model card does not exist, has been made private, or has been deleted.")
+
+        def text(value):
+            return str(value) if value is not None else ""
+
+        def number(value):
+            try:
+                value = float(value)
+                return value if isfinite(value) else 0
+            except (TypeError, ValueError, OverflowError):
+                return 0
+
+        def score_badge(label, score):
+            score = max(0, min(100, score))
+            color = (
+                "light-dark(#287c62,#65c69d)" if score > 70 else
+                "light-dark(#b68b19,#e4c15b)" if score > 40 else
+                "#F87F76"
+            )
+
+            return (
+                f'<div style="display:flex;flex-direction:column;align-items:center;font-size:10px;line-height:1.1;color:light-dark(#626b75,#aab2bd);" aria-label="{label}: {score:.0f}%">'
+                f'<span>{label}</span>'
+                '<svg viewBox="0 0 36 36" aria-hidden="true" style="display:block;width:30px;height:30px;margin-top:3px;">'
+                '<circle cx="18" cy="18" r="15.5" style="fill:none;stroke:light-dark(#dddddd,#444444);stroke-width:2.6;"/>'
+                f'<circle cx="18" cy="18" r="15.5" pathLength="100" transform="rotate(-90 18 18)" style="fill:none;stroke:{color};stroke-width:2.6;stroke-dasharray:{score} 100;stroke-linecap:round;"/>'
+                f'<text x="18" y="18" text-anchor="middle" dominant-baseline="central" style="fill:light-dark(#626b75,#aab2bd);font-size:9px;font-weight:550;">{score:.0f}%</text>'
+                '</svg>'
+                '</div>'
+            )
+
+        quality = number(card.quality()) * 100
+        energy = max(0, min(200, number(card.energy())))
+
+        badges = score_badge("Info", quality)
+        if energy != 0:
+            badges += score_badge("Eco", 100 - energy / 2)
+
+        overview = text(card.overview.description)
+        if "<img" in overview.lower():
+            overview = ""
+        if len(overview) > 120:
+            overview = overview[:117] + "..."
+        overview = overview.replace("#", "").replace("**", "").strip()
+
+        metadata = "".join(
+            f'<dt style="margin:0;color:light-dark(#626b75,#aab2bd);">{label}</dt>'
+            f'<dd style="margin:0;min-width:0;font-weight:500;color:light-dark(#32728b,#79cfdc);">{escape(text(value))}</dd>'
+            for label, value in (
+                ("Version", card.overview.version),
+                ("Creator", card.overview.creator),
+                ("Uploaded by", found_card.creator),
+                ("Type", text(card.overview.type).lower()),
+                ("Task", text(card.overview.task).lower()),
+            ) if value
+        )
+
+        url = escape(url_for("static_proxy", path="model_card.html", id=card_id))
+        title = escape(text(card.title))
+
+        return (
+            '<!DOCTYPE html>'
+            '<html lang="en" style="color-scheme:light dark;background:transparent;">'
+            '<head>'
+            '<meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{title} — TrAI</title>'
+            '</head>'
+            '<body style="margin:0;padding:2px;box-sizing:border-box;background:transparent;font-family:system-ui,sans-serif;color:light-dark(#20252b,#f1f3f5);">'
+            f'<a href="{url}" target="_blank" rel="noopener noreferrer" style="box-sizing:border-box;display:flex;flex-direction:column;min-height:260px;padding:16px;border:1px solid light-dark(#dddddd,#444444);border-radius:10px;background:light-dark(#ffffff,#23272c);color:light-dark(#20252b,#f1f3f5);text-decoration:none;overflow-wrap:anywhere;">'
+            '<div style="display:flex;align-items:flex-start;gap:10px;">'
+            f'<h1 style="flex:1;min-width:0;margin:0 0 6px;font-size:17px;font-weight:650;letter-spacing:-.025em;line-height:1.3;">{title}</h1>'
+            f'<div style="display:flex;flex:0 0 auto;gap:7px;">{badges}</div>'
+            '</div>'
+            f'<dl style="display:grid;grid-template-columns:78px minmax(0,1fr);column-gap:4px;margin:5px 0 0;font-size:12px;line-height:1.5;">{metadata}</dl>'
+            f'<div style="margin-top:15px;padding-top:12px;border-top:1px solid light-dark(#dddddd,#444444);color:light-dark(#626b75,#aab2bd);font-size:13px;line-height:1.65;display:{"block" if overview else "none"};">{escape(overview)}</div>'
+            '</a>'
+            '</body>'
+            '</html>'
+        )
 
     @app.route(domain_prefix+'/card/<int:card_id>', methods=['GET'])
     def get_card(card_id):

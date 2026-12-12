@@ -161,14 +161,50 @@ table.handbook-table thead th {
     .trai-handbook-page .handbook-layout { grid-template-columns: minmax(155px, 180px) minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 650px) {
-    .trai-handbook-page .handbook-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .trai-handbook-page .handbook_menu { max-height: 38vh; max-height: min(38dvh, calc(100dvh - var(--handbook-sticky-top) - 14px)); }
-    .trai-handbook-page .handbook_body { max-width: 100%; overflow-wrap: anywhere; }
-    .trai-handbook-page .handbook_section img { max-width: calc(100% - 2rem); height: auto; }
-    .trai-handbook-page table.handbook-table { width: 100%; table-layout: fixed; }
-    .trai-handbook-page table.handbook-table th:first-child { width: 30%; }
-    .trai-handbook-page table.handbook-table :is(td, th) { overflow-wrap: anywhere; }
-    .trai-handbook-page table.handbook-table ul { margin-left: 1rem; }
+    .trai-handbook-page .handbook-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .trai-handbook-page .handbook_menu {
+        position: static;
+        max-height: none;
+        width: 100%;
+        overflow: visible;
+    }
+
+    .trai-handbook-page #handbookMenuItems {
+        max-height: none;
+        overflow: visible;
+        overscroll-behavior: auto;
+    }
+
+    .trai-handbook-page .handbook_body {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .trai-handbook-page .handbook_section img {
+        max-width: calc(100% - 2rem);
+        height: auto;
+    }
+
+    .trai-handbook-page table.handbook-table {
+        width: 100%;
+        table-layout: fixed;
+    }
+
+    .trai-handbook-page table.handbook-table th:first-child {
+        width: 30%;
+    }
+
+    .trai-handbook-page table.handbook-table :is(td, th) {
+        overflow-wrap: anywhere;
+    }
+
+    .trai-handbook-page table.handbook-table ul {
+        margin-left: 1rem;
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     .trai-handbook-page .handbook_menu :is(.menu_item1, .menu_item2) { transition: none; }

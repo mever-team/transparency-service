@@ -897,7 +897,7 @@ $(function() {
         // The refinement and energy panels take precedence over the draft bar.
         const showDraft = draft && !refining && !importing && !refinementStatusPending && !energyVisible;
         $('#model-pending')
-            .text(showDraft ? 'This model card is a draft. Set a version to publish it.' : '')
+            .text(showDraft ? 'This model card is a draft. Set a version to publish it. Unpublished cards can still be viewed via links, but are not searchable.' : '')
             .prop('hidden', !showDraft);
         // Keep consumption visible after publication, but remove the obsolete draft reminder.
         $('#flash-container .refinement-draft-status').prop('hidden', !draft);
@@ -914,7 +914,7 @@ $(function() {
         syncDraftPanel(data);
         if (compareto && comparedJson && (comparedJson.creator || comparedJson.title || comparedJson.message || comparedJson.description)) {
             const comparedVersion = String(comparedJson.message || comparedJson.description || comparedJson.title || "unknown").replace(/^version\s+/i, '').trim();
-            $("#model-description-compare").text(`Comparison with version ${comparedVersion}${comparedJson.creator ? " by " + comparedJson.creator : ""}`).prop("hidden", false).show();
+            $("#model-description-compare").text(`${comparedVersion||"Variation"}${comparedJson.creator ? " by " + comparedJson.creator : ""} is also shown for comparison`).prop("hidden", false).show();
         } else $("#model-description-compare").prop("hidden", true).hide();
     }
 
