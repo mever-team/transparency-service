@@ -75,7 +75,11 @@
                         <p id="category-status" role="status"></p>
                     </section>
                     <p id="search-error" role="alert" hidden></p>
-                    <table id="resultsTable" hidden><tbody></tbody></table>
+                    <table id="resultsTable" tabindex="-1" aria-label="Model search results" hidden><tbody></tbody></table>
+                    <nav id="model-pagination" aria-label="Model results pages" hidden>
+                        <p id="model-page-summary" role="status" aria-live="polite"></p>
+                        <div id="model-page-buttons"></div>
+                    </nav>
                 </div>
             </div>
         </div>

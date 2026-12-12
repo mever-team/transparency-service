@@ -990,28 +990,59 @@ body {
     overflow-wrap: anywhere;
 }
 
-/* 15 — Search result limit notice -------------------------------------- */
-#resultsTable tbody tr.more-models-card {
-    box-sizing: border-box;
-    min-height: var(--trai-card-height);
-    margin: 0;
-    border: 1px solid var(--trai-line);
-    border-radius: var(--trai-radius);
-    background: var(--trai-surface);
-    box-shadow: none;
-    cursor: default;
-}
-#resultsTable tbody tr.more-models-card > td {
+/* 15 — Model results pagination ---------------------------------------- */
+#model-pagination {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    min-height: var(--trai-card-height);
-    padding: 20px;
+    gap: 8px 18px;
+    margin: 20px 0 0;
+    padding: 0 0 4px;
     color: var(--trai-muted);
-    font-size: 15px;
-    line-height: 1.65;
-    text-align: center;
-    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+#model-page-summary { margin: 0; line-height: 1.5; }
+#model-page-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+#model-page-buttons button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 5px 9px;
+    margin: 0;
+    border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius-sm);
+    background: var(--trai-surface);
+    color: var(--trai-ink);
+    font: inherit;
+    line-height: 1.3;
+    cursor: pointer;
+    box-shadow: none;
+}
+#model-page-buttons button:hover:not(:disabled) { background: var(--trai-hover); border-color: var(--trai-muted); }
+#model-page-buttons button[aria-current="page"] {
+    border-color: var(--trai-accent);
+    color: var(--trai-accent);
+    background: color-mix(in srgb, var(--trai-accent) 8%, var(--trai-surface));
+    font-weight: 650;
+    cursor: default;
+}
+#model-page-buttons button:disabled { opacity: .4; cursor: default; }
+#model-page-buttons button:focus-visible { outline: 2px solid var(--trai-accent); outline-offset: 2px; }
+#model-page-buttons .page-ellipsis { padding: 0 3px; }
+#model-page-buttons:empty { display: none; }
+@media (max-width: 600px) {
+    #model-pagination { flex-direction: column; }
+    #model-page-buttons button { min-height: 36px; }
 }
 
 /* 16 — Compact inline introduction and Handbook link ------------------- */
@@ -1092,7 +1123,7 @@ body {
         padding: 14px;
     }
     #model-browse .browse-info-item {
-        grid-template-columns: minmax(0, 1fr) minmax(0, min(30%, 240px));
+        grid-template-columns: minmax(0, 1fr) minmax(0, min(30%, 200px));
     }
     #model-browse .browse-info-item h2 { font-size: 15px; }
 }

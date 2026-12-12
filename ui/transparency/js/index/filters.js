@@ -10,6 +10,10 @@ $(function () {
     const $grid = $('#model-category-grid');
     const $intro = $('#model-browse-intro');
     const $error = $('#search-error');
+    const $pagination = $('#model-pagination');
+    const $pageButtons = $('#model-page-buttons');
+    const PAGE_SIZE = 8;
+    let currentPage = 1, pageCount = 0;
     const tabs = ['task', 'type', 'properties'];
     const optionGroups = {task: [], type: []};
     const optionErrors = {task: false, type: false};
@@ -35,7 +39,7 @@ $(function () {
         return properties;
     }
     function payload() {
-        const data = {query: String($topic.val() || '').trim()};
+        const data = {query: String($topic.val() || '').trim(), page: currentPage, page_size: PAGE_SIZE};
         for (const key of ['task', 'type']) if (applied[key].length) data[key] = applied[key].slice();
         return Object.assign(data, propertyPayload(applied));
     }
@@ -50,7 +54,7 @@ $(function () {
         document.body.dataset.indexView = landing ? 'landing' : 'results';
         $('#model-browse').prop('hidden', !landing);
         $('#resultsTable').prop('hidden', landing);
-        if (landing) $tbody.empty();
+        if (landing) { $tbody.empty(); $pagination.prop('hidden', true); }
         const count = databaseTotal;
         $intro.text((count === null ? '' : `Hello! There ${count === 1 ? 'is' : 'are'} ${countFormat.format(count)} ${count === 1 ? 'model' : 'models'} in our database. `) + 'Looking for a specific domain?');
     }
@@ -228,9 +232,38 @@ $(function () {
             isDraft:!it.desc, versionText:it.desc || '', creatorText:it.creator || '', hasType:!!type, type, task:String(it.task || '').toLowerCase()
         });
     }
+    function renderPagination(total, count) {
+        const first = (currentPage - 1) * PAGE_SIZE + 1;
+        $('#model-page-summary').text(total ?
+            `${countFormat.format(first)}–${countFormat.format(first + count - 1)} of ${countFormat.format(total)} models` : '');
+        $pageButtons.empty();
+        $pagination.prop('hidden', total === 0);
+        if (pageCount <= 1) return;
+
+        function addButton(label, page, accessibleLabel, disabled = false, active = false) {
+            const $button = $('<button>', {type: 'button', 'data-page': page, 'aria-label': accessibleLabel})
+                .text(label).prop('disabled', disabled);
+            if (active) $button.attr('aria-current', 'page');
+            $pageButtons.append($button);
+        }
+        addButton('‹', currentPage - 1, 'Previous page', currentPage === 1);
+        const numbers = [...new Set([1, pageCount, ...[currentPage - 1, currentPage, currentPage + 1]
+            .filter(page => page >= 1 && page <= pageCount)])].sort((a, b) => a - b);
+        let previous = 0;
+        for (const page of numbers) {
+            if (page - previous > 1) $pageButtons.append($('<span>', {class: 'page-ellipsis', 'aria-hidden': 'true'}).text('…'));
+            addButton(countFormat.format(page), page, `Page ${page}`, false, page === currentPage);
+            previous = page;
+        }
+        addButton('›', currentPage + 1, 'Next page', currentPage === pageCount);
+    }
+
     // Do not render cards for the landing view, even though the count endpoint
     // currently returns a results array as well. Abort/ignore stale responses.
-    function refresh(delay = 0) {
+    function refresh(delay = 0, page = 1, fromNavigation = false) {
+        currentPage = page;
+        pageCount = 0;
+        $pagination.prop('hidden', true);
         clearTimeout(timer);
         const serial = ++requestId;
         if (request) { request.abort(); request = null; }
@@ -244,33 +277,48 @@ $(function () {
             request = $.ajax({url:'/transparency/cards', method:'POST', contentType:'application/json', dataType:'json', data:JSON.stringify(data),
                 success: async response => {
                     if (serial !== requestId) return;
-                    const results = Array.isArray(response?.results) ? response.results : [];
-                    const total = Number(response?.total);
-                    const validTotal = response?.total != null && Number.isFinite(total) && total >= 0;
-                    if (!data.query && Object.keys(data).length === 1 && validTotal) databaseTotal = total;
+                    const results = response?.results;
+                    const total = response?.total;
+                    const pages = response?.pages;
+                    if (!Array.isArray(results) || !Number.isSafeInteger(total) || total < 0 ||
+                        !Number.isSafeInteger(pages) || pages !== Math.ceil(total / PAGE_SIZE) ||
+                        results.length !== Math.max(0, Math.min(PAGE_SIZE, total - (data.page - 1) * PAGE_SIZE))) {
+                        showError('Could not load a valid page of models. Please try again.');
+                        return;
+                    }
+                    if (!data.query && !hasFilters()) databaseTotal = total;
                     if (landing) { updateView(); $('#loading').hide(); return; }
+                    // The dataset may have shrunk since the previous request.
+                    if (pages && data.page > pages) { refresh(0, pages, fromNavigation); return; }
+                    if (!pages) currentPage = 1;
                     try { await templateReady; } catch { if(serial===requestId) showError('Could not load the model card template.'); return; }
                     if (serial !== requestId) return;
-                    // Reserve the final grid slot for a search-refinement notice
-                    // whenever the response reaches the 50-card display limit.
-                    const limit = 50;
-                    const atLimit = results.length >= limit;
-                    const visibleResults = atLimit ? results.slice(0, limit - 1) : results;
-                    const fragment = visibleResults.map(it => renderCard(it,data.query)).join('');
+                    const fragment = results.map(it => renderCard(it,data.query)).join('');
                     if (fragment) $tbody.html(fragment);
                     else $tbody.append($('<tr class="no-model-results">').append($('<td>').text('No matching results')));
-                    if (atLimit) $tbody.append($('<tr class="more-models-card">').append(
-                        $('<td>').text('More models exist. Try additional search terms or filters.')));
                     $('#resultsTable').prop('hidden',false).show();
                     $('#loading').hide();
+                    pageCount = pages;
+                    renderPagination(total, results.length);
+                    if (fromNavigation) {
+                        // Bring the new page into view rather than leave the reader at the footer.
+                        document.getElementById('resultsTable').focus({preventScroll: true});
+                        window.scrollTo({top: 0, behavior: 'instant'});
+                    }
                 }, error:(_xhr,status) => { if(serial===requestId && status!=='abort') showError('Could not load models. Please try again.'); }
             });
         },delay);
     }
-    function showError(message) { $('#loading').hide(); $error.text(message).prop('hidden',false); }
+    function showError(message) { $pagination.prop('hidden', true); $('#loading').hide(); $error.text(message).prop('hidden',false); }
     const templateReady = Promise.resolve($.get('templates/index/cardRow.mustache')).then(template => {cardTemplate=template;});
     templateReady.catch(() => {}); // landing mode does not require the card template
 
+    $pageButtons.on('click', 'button[data-page]', function () {
+        const page = Number(this.dataset.page);
+        if (!this.disabled && Number.isSafeInteger(page) && page >= 1 && page <= pageCount && page !== currentPage) {
+            refresh(0, page, true);
+        }
+    });
     $('#search-filter-btn').on('click', () => openFilters());
     $chips.on('click','[data-edit-tab]',function(){openFilters(this.dataset.editTab);});
     $chips.on('click','[data-remove]',function(){const key=this.dataset.remove; applied[key]=emptyState()[key]; showAll=false; renderChips(); refresh();});

@@ -1,7 +1,3 @@
-import json
-import csv
-
-
 from aicard.card import ModelCard
 from aicard.service.converters import card2format
 from aicard.service.email import EmailVerification
@@ -17,11 +13,11 @@ from flask import Flask, abort, redirect, request, jsonify, send_from_directory,
 from threading import Lock
 from dotenv import dotenv_values
 from werkzeug.exceptions import HTTPException, Forbidden, NotFound, Unauthorized
-from urllib.parse import unquote
 import os.path
 import traceback
 import secrets
 import time
+import math
 import re
 import pathlib
 from typing import Any
@@ -96,6 +92,7 @@ def serve(
     def register_third_party_token(token, user, email):
         # TODO: This strategy for occupying user names could prove frustrating. Consider some way of utilizing emails for uniqueness in the future.
         if not user: abort(401, description="Invalid username from third-party provider")
+        if user==admin_username: abort(403, description="This username is associated with a different email.")
         with auth_lock:
             if token2user.get(token)==user: return
         normalized_email = (email or "").strip().lower()
@@ -108,7 +105,7 @@ def serve(
         else:
             db_username, db_email = row
             if (db_email or "").strip().lower() != normalized_email:
-                abort(403, description="Your username is occupied by another email account")
+                abort(403, description="This username is associated with a different email.")
         with auth_lock: token2user[token] = db_username
     third_party_auth = users.CookieAuthenticator(third_party_url, third_party_audience, register_third_party_token, logger=logger) if third_party_url and third_party_audience else None
 
@@ -241,13 +238,20 @@ def serve(
     @app.route(domain_prefix+'/users/<string:username>', methods=['DELETE'])
     @users.require_admin(token2expiration, token2user, admin_username)
     def delete_user(username, token: str):
-        if username == admin_username: abort(403, "You are not allowed to delete the administrator account. To remove this account, first restart the service with different administrator credentials.")
+        if username==admin_username: abort(403, "You are not allowed to delete the administrator account. To remove this account, first restart the service with different administrator credentials.")
         deleted = False
         for table_name in ['users', 'pending_users']:
             cur = conn.conn.execute(f"DELETE FROM {table_name} WHERE username = ?", (username,))
             if cur.rowcount: deleted = True
             conn.conn.commit()
         if not deleted: abort(404, description="User not found")
+        with auth_lock:
+            for t, u in list(token2user.items()):
+                if u==username:
+                    token2user.pop(t, None)
+                    token2expiration.pop(t, None)
+            for t, entry in list(verification_tokens.items()):
+                if entry[0] == username: verification_tokens.pop(t, None)
         logger.warn(username+" - deleted")
         return jsonify({"deleted": username})
 
@@ -292,9 +296,11 @@ def serve(
         # we accept registration requests from the same user
         data = request.get_json()
         username = data.get("username", "")
+        if username==admin_username: return "This username is associated with a different email.", 400
         email = data.get("email", "")
         password = data.get("password", "") # EMPTY PASSWORD ALWAYS FAILS AT LOGING IN - USERS NEED TO SET IT UP
         username = username.replace("<", "&lt;")
+        if username==admin_username: return "This username is associated with a different email.", 400 # again in case someone has a weird admin name
         if len(username) > 64: return "Username is too long.", 400
         if not username: return "Missing username.", 400
         if not email and email_verification: return "Missing email.", 400
@@ -306,7 +312,7 @@ def serve(
             if not email_verification: return "Missing password. Email-based login has not been enabled for this server.", 409 # redundant check
             # otherwise continue with normal email verification, which REQUIRES a pending user
         pending = conn.find_user('pending_users', username)
-        if not pending: conn.insert_user('pending_users', username, email, password)
+        if not pending: conn.insert_user('pending_users', username, email, "" if email_verification else password)
         elif pending[1]!=email: return "This username has already made a login request with a different email.", 409
         if email_verification:
             if password: return "This server uses email-based login. For safety, passwords can only be set after logging in.", 409
@@ -332,9 +338,10 @@ def serve(
         with auth_lock: entry = verification_tokens.get(token)
         if not entry: abort(400, description="You have already logged in with this verification token, or it has expired")
         username, expiry = entry
+        if username==admin_username: return "This username is associated with a different email", 400
         del verification_tokens[token]
         if time.monotonic() > expiry:
-            abort(400, description="Token expired")
+            abort(400, description="You have already logged in with this verification token, or it has expired")
         cursor = conn.conn.cursor()
         cursor.execute("SELECT username, email, password FROM pending_users WHERE username = ?", (username,))
         row = cursor.fetchone()
@@ -417,243 +424,135 @@ def serve(
 
     @app.route(domain_prefix+'/cards', methods=['POST'])
     def get_cards():
-        data = request.get_json() or {}
+        data = request.get_json()
+        if data is None:
+            data = {}
+        if not isinstance(data, dict): abort(400, description="Expected a JSON object.")
+        try:
+            page = max(1, int(data.get('page', 1)))
+            page_size = min(100, max(1, int(data.get('page_size', 50))))
+            quality_limit = float(data.get('info', 0)) / 100.0
+            if not math.isfinite(quality_limit): raise ValueError
+        except (TypeError, ValueError, OverflowError): abort(400, description="Invalid page, page_size or info.")
+
         query = data.get('query', '')
+        owner = data.get('user', '')
+        if not isinstance(query, str) or not isinstance(owner, str):
+            abort(400, description="query and user must be strings.")
         query = re.sub(r'\s+', ' ', query).strip().lower()
-        query = re.sub(r'[^a-z0-9_\-\s]', '', query)
+        query = re.sub(r'[^a-z0-9_\-\s]', '', query).strip()
+        owner = owner.strip().lower()
+        fts_query = re.sub(r'[^a-z0-9\s]', ' ', query)
+        fts_query = re.sub(r'\s+', ' ', fts_query).strip()
 
-        page = min(1,max(int(data.get('page', 1)), 1))
-        page_size = min(100, max(int(data.get('page_size', 50)), 1))
-        owner = data.get("user", "").strip().lower()
-        owner = [owner] if owner else []
-        if data.get('drafts', False):
-            desc_filter_simpler = ""
-            desc_filter = ""
+        # All search branches use exactly the same filters and bound values.
+        conditions = ['cards.quality >= ?']
+        args = [quality_limit]
+        if not data.get('drafts', False):
+            conditions.append("cards.desc <> ''")
+        if owner:
+            conditions.append('LOWER(cards.user) = ?')
+            args.append(owner)
+        for key, column in [('type', 'overview__type'), ('task', 'overview__task')]:
+            values = data.get(key, [])
+            if isinstance(values, str):
+                values = [values]
+            if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                abort(400, description=f"{key} must be a string or list of strings.")
+            if values:
+                conditions.append(f"cards.{column} IN ({','.join('?' for _ in values)})")
+                args.extend(values)
+        where = ' AND '.join(conditions)
+
+        # Preserve FTS relevance, with title matches as a fallback.
+        # Materialize scores before aggregating: FTS5 bm25 must run in its
+        # original MATCH context. Deduplicate IDs BEFORE LIMIT/OFFSET.
+        if len(query) >= 3 and fts_query:
+            matching_ctes = f"""
+                candidates AS MATERIALIZED (
+                    SELECT cards.id, bm25(cards_fts) AS rank
+                    FROM cards_fts
+                    JOIN cards ON cards_fts.rowid = cards.id
+                    WHERE cards_fts MATCH ? AND {where}
+                      AND bm25(cards_fts) < ?
+                    UNION ALL
+                    SELECT cards.id, 9999 AS rank
+                    FROM cards
+                    WHERE LOWER(cards.title) LIKE ? AND {where}
+                ),
+                matched AS MATERIALIZED (
+                    SELECT id, MIN(rank) AS rank
+                    FROM candidates
+                    GROUP BY id
+                )
+            """
+            params = [fts_query, *args, 50 if owner else 10, f'%{query}%', *args]
+            direction = 'ASC'
         else:
-            desc_filter_simpler = "AND desc<>''"
-            desc_filter = "AND cards.desc<>''"
+            # Keep original ID ordering for short searches and user listings;
+            # otherwise order by information completeness, then ID.
+            rank = '0' if query or owner else 'cards.quality'
+            direction = 'ASC' if query or owner else 'DESC'
+            params = list(args)
+            if query:
+                where += ' AND LOWER(cards.title) LIKE ?'
+                params.append(f'%{query}%')
+            matching_ctes = f"""
+                matched AS MATERIALIZED (
+                    SELECT cards.id, {rank} AS rank
+                    FROM cards WHERE {where}
+                )
+            """
 
-        def sanitize_for_fts(s: str) -> str:
-            s = s.strip().lower()
-            s = re.sub(r'[^a-z0-9\s]', ' ', s)
-            s = re.sub(r'\s+', ' ', s)
-            return s
-
-        quality_limits = float(data.get("info", 0))/100.0 # FLOAT CAST IS MANDATORY TO AVOID INJECTION
-        placeholders = ','.join(['?'] * len(owner))
-        # the commented filters are VULNERABLE TO SQL INJECTION and therefore we properly create ?-based argument parsing
-        type_list = data.get('type', [])
-        task_list = data.get('task', [])
-        if isinstance(type_list, str): type_list = [type_list]
-        if isinstance(task_list, str): task_list = [task_list]
-        type_filter = f"AND cards.overview__type IN ("+",".join("?" for _ in type_list)+")" if type_list else ""
-        task_filter = f"AND cards.overview__task IN ("+",".join("?" for _ in task_list)+")" if task_list else ""
-        safe_argument_list = list() # order and positioning matters
-        if type_list: safe_argument_list.extend(type_list)
-        if task_list: safe_argument_list.extend(task_list)
-        owner = " ".join(owner)
-        query = query.strip()
-
+        # Count and page in the same SQL statement (one database snapshot).
+        # The LEFT JOIN retains the total even for an empty/out-of-range page.
+        offset = min((page - 1) * page_size, 2 ** 63 - 1)
         cursor = conn.conn.cursor()
-        cursor.execute("SELECT COUNT(*) FROM cards")
-        total = int(cursor.fetchone()[0])
-        can_reuse_cache = not(query or type_list or task_list or quality_limits or owner)
-        if can_reuse_cache and (last_front_page_data["total"]==total) and (time.monotonic()<last_front_page_data["time"]+300): # refresh every 5 minutes, or if there are new cards
-            return last_front_page_data["jsonified"]
-        num_pages = (total + page_size - 1) // page_size
-        offset = (page - 1) * page_size
-        if len(query) >= 3 and owner:
-            cursor.execute(
-                f"""
-                SELECT
-                    cards.id,
-                    cards.title,
-                    cards.user,
-                    cards.desc,
-                    cards.quality,
-                    cards.timestamp,
-                    cards.overview__description,
-                    cards.overview__type, 
-                    cards.overview__task,
-                    cards.overview__date,
-                    cards.performance__energy_consumption,
-                    bm25(cards_fts) AS rank
-                FROM cards_fts
-                JOIN cards ON cards_fts.rowid = cards.id
-                WHERE cards_fts MATCH ?
-                  AND LOWER(cards.user) IN ({placeholders})
-                  AND cards.quality >= {quality_limits}
-                  {type_filter}
-                  {task_filter}
-                  AND bm25(cards_fts) < 50
-                  {desc_filter}
+        try:
+            cursor.execute(f"""
+                WITH {matching_ctes},
+                page_ids AS (
+                    SELECT id, rank FROM matched
+                    ORDER BY rank {direction}, id ASC
+                    LIMIT ? OFFSET ?
+                ),
+                totals AS (SELECT COUNT(*) AS total FROM matched)
+                SELECT totals.total, cards.id, cards.title, cards.user,
+                       cards.desc, cards.quality, cards.overview__description,
+                       cards.overview__type, cards.overview__task,
+                       cards.overview__date, cards.performance__energy_consumption
+                FROM totals
+                LEFT JOIN page_ids ON 1 = 1
+                LEFT JOIN cards ON cards.id = page_ids.id
+                ORDER BY page_ids.rank {direction}, page_ids.id ASC
+            """, (*params, page_size, offset))
+            rows = cursor.fetchall()
+        finally:
+            cursor.close()
 
-                UNION ALL
-
-                SELECT
-                    cards.id,
-                    cards.title,
-                    cards.user,
-                    cards.desc,
-                    cards.quality,
-                    cards.timestamp,
-                    cards.overview__description,
-                    cards.overview__type, 
-                    cards.overview__task,
-                    cards.overview__date,
-                    cards.performance__energy_consumption,
-                    9999 AS rank   -- fallback rank for LIKE matches
-                FROM cards
-                WHERE LOWER(cards.title) LIKE ?
-                  AND LOWER(cards.user) IN ({placeholders})
-                  AND cards.quality >= {quality_limits}
-                  {type_filter}
-                  {task_filter}
-                  {desc_filter}
-
-                ORDER BY rank ASC
-                LIMIT ? OFFSET ?
-                """,
-                (sanitize_for_fts(query), owner,*safe_argument_list, f"%{query.lower()}%", owner, *safe_argument_list, page_size, offset)
-            )
-
-        elif len(query) >= 3:
-            cursor.execute(
-                f"""
-                SELECT
-                    cards.id,
-                    cards.title,
-                    cards.user,
-                    cards.desc,
-                    cards.quality,
-                    cards.timestamp,
-                    cards.overview__description,
-                    cards.overview__type, 
-                    cards.overview__task,
-                    cards.overview__date,
-                    cards.performance__energy_consumption,
-                    bm25(cards_fts) AS rank
-                FROM cards_fts
-                JOIN cards ON cards_fts.rowid = cards.id
-                WHERE cards_fts MATCH ?
-                  AND bm25(cards_fts) < 10
-                  AND cards.quality >= {quality_limits}
-                  {type_filter}
-                  {task_filter}
-                  {desc_filter}
-
-                UNION ALL
-
-                SELECT
-                    cards.id,
-                    cards.title,
-                    cards.user,
-                    cards.desc,
-                    cards.quality,
-                    cards.timestamp,
-                    cards.overview__description,
-                    cards.overview__type, 
-                    cards.overview__task,
-                    cards.overview__date,
-                    cards.performance__energy_consumption,
-                    9999 AS rank
-                FROM cards
-                WHERE LOWER(cards.title) LIKE ?
-                  AND cards.quality >= {quality_limits}
-                  {type_filter}
-                  {task_filter}
-                  {desc_filter}
-
-                ORDER BY rank ASC
-                LIMIT ? OFFSET ?
-                """,
-                (sanitize_for_fts(query),*safe_argument_list, f"%{query.lower()}%", *safe_argument_list, page_size, offset)
-            )
-
-        elif query and owner:
-            cursor.execute(
-                f"""
-                SELECT id, title, user, desc, quality, timestamp, overview__description, overview__type, overview__task, overview__date, performance__energy_consumption
-                FROM cards
-                WHERE LOWER(title) LIKE ?
-                  AND LOWER(user) IN ({placeholders})
-                  AND quality >= {quality_limits}
-                  {type_filter}
-                  {task_filter}
-                  {desc_filter_simpler}
-                ORDER BY id
-                LIMIT ? OFFSET ?
-                """,
-                (f"%{query.lower()}%", owner, *safe_argument_list, page_size, offset)
-            )
-        elif query:
-            cursor.execute(
-                f"""
-                SELECT id, title, user, desc, quality, timestamp, overview__description, overview__type, overview__task, overview__date, performance__energy_consumption
-                FROM cards
-                WHERE LOWER(title) LIKE ?
-                  AND quality >= {quality_limits}
-                  {type_filter}
-                  {task_filter}
-                  {desc_filter_simpler}
-                ORDER BY id
-                LIMIT ? OFFSET ?
-                """,
-                (f"%{query.lower()}%", *safe_argument_list, page_size, offset)
-            )
-        elif owner:
-            cursor.execute(
-                f"""
-                SELECT id, title, user, desc, quality, timestamp, overview__description, overview__type, overview__task, overview__date, performance__energy_consumption
-                FROM cards
-                WHERE LOWER(user) IN ({placeholders})
-                  AND quality >= {quality_limits}
-                  {type_filter}
-                  {task_filter}
-                  {desc_filter_simpler}
-                ORDER BY id
-                LIMIT ? OFFSET ?
-                """,
-                (owner, *safe_argument_list, page_size, offset)
-            )
-        else:
-            cursor.execute(
-                f"""
-                SELECT id, title, user, desc, quality, timestamp, overview__description, overview__type, overview__task, overview__date, performance__energy_consumption
-                FROM cards
-                WHERE quality >= {quality_limits}
-                {type_filter}
-                {task_filter}
-                {desc_filter_simpler}
-                ORDER BY quality DESC, id ASC
-                LIMIT ? OFFSET ?
-                """,
-                (*safe_argument_list, page_size, offset)
-            )
-        rows = cursor.fetchall()
-        added_ids = set()
+        total = int(rows[0][0])
         results = []
-        for row in rows:
-            if row[0] in added_ids: continue
-            added_ids.add(row[0])
-            quality = float(row[4])
-            timestamp = int(row[5])
-            overview = row[6]
-            if len(overview)>120: overview = overview[:(120-3)]+"..."
-            if "<img" in overview: overview = ""
-            overview = overview.replace("#","").replace("**","").strip()
-            overview_type = row[7]
-            overview_task = row[8]
-            overview_date = row[9]
-            energy = row[10]
-            results.append({"id": row[0], "name": row[1], "creator": row[2], "desc": row[3], "quality": quality, "description": overview, "type": overview_type, "task": overview_task, "date": overview_date, "energy": energy})
-        jsonified = jsonify({"results": results, "pages": num_pages, "total": total})
-        if can_reuse_cache:
-            last_front_page_data["jsonified"] = jsonified
-            last_front_page_data["total"] = total
-            last_front_page_data["time"] = time.monotonic()
-            logger.info("refreshed index cache for empty search")
-        return jsonified
+        for _, card_id, title, creator, desc, quality, overview, model_type, task, date, energy in rows:
+            if card_id is None:
+                continue
+            overview = overview or ''
+            if len(overview) > 120:
+                overview = overview[:117] + '...'
+            if '<img' in overview:
+                overview = ''
+            overview = overview.replace('#', '').replace('**', '').strip()
+            results.append({
+                'id': card_id, 'name': title, 'creator': creator,
+                'desc': desc, 'quality': float(quality or 0),
+                'description': overview, 'type': model_type, 'task': task,
+                'date': date, 'energy': energy
+            })
+
+        return jsonify({
+            'results': results,
+            'pages': (total + page_size - 1) // page_size,
+            'total': total
+        })
 
     @app.route(domain_prefix + '/card/<int:card_id>/ask', methods=['POST'])
     def ask_card(card_id: int):
@@ -680,6 +579,8 @@ def serve(
         card = ModelCardEntry(ModelCard(), creator, conn)
         parent_card = find_card(card_id)
         with exists(parent_card, "Model card does not exist or has been deleted.") as src_card:
+            if not parent_card.card.data.overview.version and parent_card.creator != creator:
+                abort(403, 'Access Denied. The model card is not open to the public.')
             try: card.card.data.assign(src_card.data)
             except AssertionError as e:
                 logger.warn("Assertion error: " + str(e))
@@ -712,12 +613,12 @@ def serve(
         try:
             card = find_card(card_id)
             src_card = find_card(src_id)
-        except:
-            abort(404, 'Model card does not exist or has been deleted.')
+        except: abort(404, 'Model card does not exist or has been deleted.')
         with exists(src_card, "Model card does not exist or has been deleted.") as _src_card:
             if not _src_card.data.overview.version and src_card.creator != creator:
                 abort(403, 'Access Denied. The model card is not open to the public.')
             with exists(card, "Model card does not exist or has been deleted.") as _card:
+                if card.creator!=creator: abort(403, 'Access Denied to a card from a different user.')
                 try: _card.data.assign(_src_card.data)
                 except AssertionError as e:
                     logger.warn("Assertion error: " + str(e))
@@ -736,7 +637,7 @@ def serve(
         )
         conn.conn.commit()
         return jsonify(card_id), 201
-    
+
     @app.route(domain_prefix+'/assistants', methods=['GET'])
     @users.require_auth(token2expiration)
     def get_assistants(token: str):
@@ -760,7 +661,8 @@ def serve(
         found = find_card(card_id)
         found_card = exists(found, "Model card does not exist, has been made private, or has been deleted.")
         card = found_card.card
-        version = exists(card.overview.version, "Model card does not exist, has been made private, or has been deleted.")
+        if card.overview.version=="": abort(404, description="Model card does not exist, has been made private, or has been deleted.")
+        version = card.overview.version
         creator = card.overview.creator
         if creator: creator = "from "+creator
         creator = "- "+creator+"  uploaded by "+found_card.creator
@@ -870,7 +772,10 @@ def serve(
 
     @app.route(domain_prefix+'/card/<int:card_id>/<string:field_name>/<string:data_name>', methods=['GET'])
     def get_card_field(card_id, field_name, data_name):
-        with exists(find_card(card_id), "Model card does not exist or has been deleted.") as card:
+        found = find_card(card_id)
+        with exists(found, "Model card does not exist or has been deleted.") as card:
+            if not found.data.overview.version:
+                abort(403, 'Access Denied. The model card is not open to the public.')
             field = exists(card.data.get(field_name, None), "Invalid field name. Candidates: " + ','.join(card.data.keys()))
             data = field.get(data_name)
             if data is None: abort(404, description=f"Invalid data name {data_name}. Candidates: " + ','.join(field.keys()))
@@ -1058,7 +963,7 @@ def serve(
     #     refined_stream = assistant.refine_field(text, logger, trigger_on_agent_end(creator))
     #     logger.info(f"requested field card {card_id} refinement from {assistant_type}", user=creator)
     #     return Response(refined_stream, content_type="application/x-ndjson")
-    
+
     @app.route(domain_prefix+'/job/<int:card_id>', methods=['GET'])
     @users.require_auth(token2expiration)
     def card_job(card_id: int, token: str):
@@ -1069,7 +974,7 @@ def serve(
         if status:
             return jsonify(status.to_dict())
         return jsonify({})
-    
+
     @app.route(domain_prefix+'/emissions/<int:card_id>/last', methods=['GET'])
     @users.require_auth(token2expiration)
     def get_emissions_last(card_id: int, token: str):
@@ -1078,7 +983,7 @@ def serve(
         if creator!=card.creator: abort(403, "Only the card's creator can see the emissions.")
         emissions_out = jobs_tracker.flash_codecarbon(card_id)
         return jsonify(emissions_out)
-    
+
     @app.route(domain_prefix+'/emissions/<int:card_id>/flash', methods=['GET'])
     @users.require_auth(token2expiration)
     def flash_emissions_last(card_id: int, token: str):
@@ -1087,7 +992,7 @@ def serve(
         if creator!=card.creator: abort(403, "Only the card's creator can pop the emissions.")
         emissions_out = jobs_tracker.flash_codecarbon(card_id)
         return jsonify(emissions_out)
-    
+
     @app.route(domain_prefix+'/emissions/<int:card_id>/chat/flash', methods=['GET'])
     def flash_emissions_last_chat(card_id: int):
         card = exists(find_card(card_id), "Model card does not exist or has been deleted.")
@@ -1106,7 +1011,7 @@ def serve(
         card_entry = find_card(card_id)
         with auth_lock: creator = token2user.get(token, None)
         if creator != card_entry.creator: abort(403, "Only the card's creator can edit it.")
-        
+
         data = request.get_json()
         if not data:
             return abort(400, "Empty JSON")

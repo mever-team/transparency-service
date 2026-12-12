@@ -1870,11 +1870,11 @@ $('.contents').on('click', '.refine-field', async function () {
             text += ` Energy consumed: <strong>${formatKWh(Number(energy))}</strong> with CO₂ emissions: <strong>${formatKg(Number(emissions))}</strong>. This is equivalent to <strong>${formatHours(Number(energy) / 0.02)}</strong> of fast phone charging.`;
         }
         const draftText = imported
-            ? 'This imported model card is a draft: review the formatting and field placement, and set a version to publish it.'
+            ? 'This imported model card is a draft: review the formatting and field placement, and set a version to publish it. Unpublished cards are still publicly accessible, just not searchable.'
             : kind === 'refine'
-                ? "This refined model card is a draft: verify the agent's output and set a version to publish it."
+                ? "This refined model card is a draft: verify the agent's output and set a version to publish it. Unpublished cards are still publicly accessible, just not searchable."
                 : 'This model card is a draft. Review the content and set a version to publish it.';
-        showFlash(`${text}<span class="refinement-draft-status"><br>${draftText}</span>`);
+        showFlash(`${text} <span class="refinement-draft-status">${draftText}</span>`);
     }
 
     function render_emissions_flash(){
