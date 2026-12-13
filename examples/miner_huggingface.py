@@ -1,4 +1,4 @@
-NEW_MODELS_LIMIT = 0  # 0 disables Hugging Face discovery.
+NEW_MODELS_LIMIT = 50  # 0 disables Hugging Face discovery.
 UPDATE_EXISTING = False
 ADD_RELATIONS = True
 REMOVE_FAMILIES = False  # Delete existing family cards before rebuilding.
@@ -7,6 +7,7 @@ import requests
 import aicard as aic
 import trafilatura
 
+from collections import defaultdict
 from tqdm import tqdm
 from urllib.parse import urlparse
 from aicard.card.fields import Field
@@ -78,11 +79,51 @@ def is_family(card):
     return card.data["overview"]["version"].get() in (FAMILY_VERSION, "model family")
 
 
-def build_family_card(name):
+def snapshot_fields(card):
+    return {
+        category: {
+            key: field.get()
+            for key, field in fields.items()
+            if isinstance(field, Field)
+        }
+        for category, fields in card.data.items()
+        if isinstance(fields, dict)
+    }
+
+
+def common_value(members, category, key):
+    if len(members) < 2:
+        return None
+    values = [member.get(category, {}).get(key) for member in members]
+    first = values[0]
+    if not first or str(first).strip().lower() in ("", "unknown", "n/a"):
+        return None
+    return first if all(value == first for value in values) else None
+
+
+def build_family_card(name, members):
     card = aic.ModelCard()
+    description = family_description(name)
+    # A single derivative is not sufficient to establish shared content.
+    # Leave non-common fields at their empty/default schema values.
+    if len(members) >= 2:
+        for category, fields in card.data.items():
+            if not isinstance(fields, dict):
+                continue
+            for key, field in fields.items():
+                if not isinstance(field, Field):
+                    continue
+                if category == "overview" and key in ("name", "version", "description"):
+                    continue
+                value = common_value(members, category, key)
+                if value is not None:
+                    field.set(value)
+        shared_description = common_value(members, "overview", "description")
+        if shared_description:
+            description += "\n\n" + shared_description
     card.data["overview"]["name"].set(name)
     card.data["overview"]["version"].set(FAMILY_VERSION)
-    card.data["overview"]["description"].set(family_description(name))
+    card.data["overview"]["description"].set(description)
     return card
 
 
@@ -246,14 +287,14 @@ def discover_models(models):
             logger.warn(f"Could not import {model_id}: {e}")
 
 
-def ensure_family(name, families, relation_cache, base_models):
+def ensure_family(name, members, families, relation_cache, base_models):
     # Prefer an actual published model with the same name, without editing it.
     if name in base_models:
         card_id = base_models[name]
         logger.info(f"Using existing base model {name} ({card_id})")
         return card_id
 
-    local_card = build_family_card(name)
+    local_card = build_family_card(name, members)
     if name in families:
         card_id = families[name]
         card = conn.attach(card_id)
@@ -303,7 +344,7 @@ def ensure_specialization(parent_id, child_id, relation_cache):
 
 
 def build_model_families(models, families):
-    family_names = set()
+    family_members = defaultdict(set)
     leaf_relations = []
     relation_cache = {}
 
@@ -319,7 +360,8 @@ def build_model_families(models, families):
         parts = name.lower().split("-")
         if len(parts) > 1 and all(parts):
             for i in range(1, len(parts)):
-                family_names.add("-".join(parts[:i]))
+                family_members["-".join(parts[:i])].add(card_id)
+    family_names = set(family_members)
 
     # A published proper model takes precedence over a synthetic family.
     # Select the lowest ID deterministically if multiple real models match.
@@ -335,6 +377,7 @@ def build_model_families(models, families):
         except Exception as e:
             logger.warn(f"Could not inspect base model {name}: {e}")
 
+    member_snapshots = {}
     for card_id, name in tqdm(model_names.items(), desc="Processing specializations"):
         parts = name.lower().split("-")
         if len(parts) < 2 or not all(parts):
@@ -343,14 +386,15 @@ def build_model_families(models, families):
         try:
             # Preserve the metadata and version of proper base works, even
             # when they are also derivatives of a shorter model name.
+            card = conn.attach(card_id)
             if name.lower() not in family_names:
-                card = conn.attach(card_id)
                 # A nonempty version publishes the card, including former drafts.
                 card.data["overview"]["name"].set(name)
                 card.data["overview"]["version"].set(name)
                 card.commit()
                 models[card_id]["name"] = name
 
+            member_snapshots[card_id] = snapshot_fields(card)
             leaf_relations.append(("-".join(parts[:-1]), card_id))
         except Exception as e:
             logger.warn(f"Could not process specialization {name}: {e}")
@@ -361,8 +405,21 @@ def build_model_families(models, families):
         desc="Updating model families",
     ):
         try:
+            member_ids = family_members[name]
+            # Never infer agreement from an incomplete subset of descendants.
+            if name not in base_models and not member_ids.issubset(member_snapshots):
+                logger.warn(f"Skipping common fields for {name}: some derivatives could not be read")
+                # Preserve an existing family rather than erasing valid content
+                # because of a temporary read failure.
+                if name in families:
+                    ready_families[name] = families[name]
+                    continue
+                members = []
+            else:
+                members = [member_snapshots[card_id] for card_id in sorted(member_ids)
+                           if card_id in member_snapshots]
             ready_families[name] = ensure_family(
-                name, families, relation_cache, base_models
+                name, members, families, relation_cache, base_models
             )
         except Exception as e:
             logger.warn(f"Could not update family {name}: {e}")
