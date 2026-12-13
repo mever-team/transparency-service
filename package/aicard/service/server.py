@@ -437,8 +437,10 @@ def serve(
 
         query = data.get('query', '')
         owner = data.get('user', '')
+        base_only = data.get('base_only', False)
         if not isinstance(query, str) or not isinstance(owner, str):
             abort(400, description="query and user must be strings.")
+        if not isinstance(base_only, bool): abort(400, description="base_only must be a boolean.")
         query = re.sub(r'\s+', ' ', query).strip().lower()
         query = re.sub(r'[^a-z0-9_\-\s]', '', query).strip()
         owner = owner.strip().lower()
@@ -450,6 +452,13 @@ def serve(
         args = [quality_limit]
         if not data.get('drafts', False): conditions.append("cards.desc <> ''")
         else: abort(400, "Public visibility of draft cards has been phased out.")
+        if base_only:
+            conditions.append("""
+                NOT EXISTS (
+                    SELECT 1 FROM card_children
+                    WHERE child_id = cards.id AND parent_id <> child_id
+                )
+            """)
         if owner:
             conditions.append('LOWER(cards.user) = ?')
             args.append(owner)
@@ -1068,6 +1077,28 @@ def serve(
         if creator!=card.creator: abort(403, "Only the card's creator can pop the emissions.")
         emissions_out = jobs_tracker.flash_codecarbon(card_id)
         return jsonify(emissions_out)
+
+    @app.route(domain_prefix+'/card/<int:parent_id>/relation/<int:child_id>', methods=['POST'])
+    @users.require_auth(token2expiration)
+    def add_card_relation(parent_id, child_id, token: str):
+        with auth_lock: creator = token2user.get(token, None)
+        parent = exists(find_card(parent_id), "Source model card does not exist.")
+        child = exists(find_card(child_id), "Target model card does not exist.")
+        if not parent.card.data.overview.version: abort(403, "The source model card must be published.")
+        if child.creator != creator: abort(403, "Only the target model card's creator can add relations.")
+        if parent_id == child_id: abort(400, "Cannot relate a model card to itself.")
+        data = request.get_json()
+        if not isinstance(data, dict): abort(400, "Expected a JSON object.")
+        message = data.get("message", "")
+        if not isinstance(message, str): abort(400, "Message must be a string.")
+        conn.create_card_relation(
+            parent_id=parent_id,
+            child_id=child_id,
+            message=message
+        )
+        conn.conn.commit()
+        logger.info(f"added card relation {parent_id} -> {child_id}", user=creator)
+        return jsonify({"parent_id": parent_id, "child_id": child_id, "message": message}), 201
 
     @app.route(domain_prefix+'/emissions/<int:card_id>/chat/flash', methods=['GET'])
     def flash_emissions_last_chat(card_id: int):

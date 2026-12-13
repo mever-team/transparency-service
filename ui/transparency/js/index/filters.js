@@ -18,7 +18,7 @@ $(function () {
     const optionGroups = {task: [], type: []};
     const optionErrors = {task: false, type: false};
     const optionReady = {task: false, type: false};
-    const emptyState = () => ({task: [], type: [], info: 0, eco: 0, parameters: ''});
+    const emptyState = () => ({task: [], type: [], info: 0, eco: 0, parameters: '', base_only: false});
     let applied = emptyState();
     let draft = emptyState();
     let showAll = false;
@@ -29,6 +29,11 @@ $(function () {
     let cardTemplate = null;
     const countFormat = new Intl.NumberFormat();
 
+    const $baseOnly = $('<input>', {type:'checkbox', id:'filter-base-only'});
+    $modal.find('[data-panel="properties"]').append(
+        $('<label>', {class:'filter-option'}).append($baseOnly, $('<span>').text('Only base models'))
+    );
+
     // Eco score = 100 - energy / 2, so a minimum eco score becomes a maximum energy.
     // Existing task/type arrays and info (percent string) remain unchanged.
     function propertyPayload(state) {
@@ -36,6 +41,7 @@ $(function () {
         if (state.info > 0) properties.info = String(state.info);
         if (state.eco > 0) properties.energy = (100 - Number(state.eco)) * 2; // maximum energy, 0–200
         if (state.parameters !== '') properties.parameters = Number(state.parameters); // maximum raw count
+        if (state.base_only) properties.base_only = true;
         return properties;
     }
     function payload() {
@@ -44,7 +50,7 @@ $(function () {
         return Object.assign(data, propertyPayload(applied));
     }
     function hasFilters() {
-        return applied.task.length || applied.type.length || applied.info > 0 || applied.eco > 0 || applied.parameters !== '';
+        return applied.task.length || applied.type.length || applied.info > 0 || applied.eco > 0 || applied.parameters !== '' || applied.base_only;
     }
     function isLanding() { return !showAll && !String($topic.val() || '').trim() && !hasFilters(); }
     function copyState(state) { return {...state, task: state.task.slice(), type: state.type.slice()}; }
@@ -108,7 +114,7 @@ $(function () {
         $chips.empty();
         const add = (key, label, value, tab) => {
             const $chip = $('<div>', {class:'filter active-filter', 'data-filter':key});
-            $('<button>', {type:'button', class:'filter-chip-edit', 'data-edit-tab':tab, title:value}).append(icon('fa-pencil'), $('<span>').text(`${label}: ${value}`)).appendTo($chip);
+            $('<button>', {type:'button', class:'filter-chip-edit', 'data-edit-tab':tab, title:value || label}).append(icon('fa-pencil'), $('<span>').text(value ? `${label}: ${value}` : label)).appendTo($chip);
             $('<button>', {type:'button', class:'remove-filter', 'data-remove':key, 'aria-label':`Remove ${label} filter`}).append(icon('fa-xmark')).appendTo($chip);
             $chips.append($chip);
         };
@@ -116,6 +122,7 @@ $(function () {
         if (applied.info > 0) add('info','Info',`≥ ${applied.info}%`,'properties');
         if (applied.eco > 0) add('eco','Eco',`≥ ${applied.eco}%`,'properties');
         if (applied.parameters !== '') add('parameters','Parameters',`≤ ${parameterLabel(applied.parameters)}`,'properties');
+        if (applied.base_only) add('base_only','Only base models','','properties');
         $('.header .filters').toggleClass('filters-empty', !$chips.children().length);
         $('#search-filter-btn').prop('disabled', false);
     }
@@ -160,6 +167,7 @@ $(function () {
         draft[key] = value;
     }
     function restoreProperties() {
+        $baseOnly.prop('checked', draft.base_only);
         for (const key of ['info','eco']) { $(`#filter-${key}`).val(draft[key]); updateSlider(key); }
         let unit = 1e9;
         if (draft.parameters !== '') unit = [1e12,1e9,1e6,1e3,1].find(n => Number(draft.parameters) >= n) || 1;
@@ -204,9 +212,11 @@ $(function () {
             switchTab('properties'); field.reportValidity(); return;
         }
         draft.parameters = raw === '' ? '' : total;
+        draft.base_only = $baseOnly.prop('checked');
         const changed = JSON.stringify(draft) !== JSON.stringify(applied);
+        const wasBaseOnly = applied.base_only;
         applied = copyState(draft);
-        if (changed) showAll = false;
+        if (changed) showAll = wasBaseOnly && !applied.base_only && !hasFilters();
         closeFilters(); renderChips(); refresh();
     }
     function escapeHtml(text) { return String(text).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]); }
@@ -321,8 +331,8 @@ $(function () {
     });
     $('#search-filter-btn').on('click', () => openFilters());
     $chips.on('click','[data-edit-tab]',function(){openFilters(this.dataset.editTab);});
-    $chips.on('click','[data-remove]',function(){const key=this.dataset.remove; applied[key]=emptyState()[key]; showAll=false; renderChips(); refresh();});
-    $grid.on('click','[data-show-all]',()=>{applied=emptyState(); $topic.val(''); showAll=true; renderChips(); refresh();});
+    $chips.on('click','[data-remove]',function(){const key=this.dataset.remove; applied[key]=emptyState()[key]; showAll=key==='base_only' && !hasFilters(); renderChips(); refresh();});
+    $grid.on('click','[data-show-all]',()=>{applied=emptyState(); applied.base_only=true; $topic.val(''); showAll=true; renderChips(); refresh();});
     $grid.on('click','[data-category]',function(){const group=optionGroups.task[Number(this.dataset.category)]; if(!group)return; applied=emptyState(); applied.task=group.values.slice(); $topic.val(''); showAll=false; renderChips(); refresh();});
     $topic.on('input',()=>{showAll=false; refresh(150);});
     $modal.on('click','[data-tab]',function(){switchTab(this.dataset.tab,true);});
@@ -338,6 +348,7 @@ $(function () {
     });
     $modal.on('click','[data-retry]',function(){optionReady[this.dataset.retry]=false;renderOptions(this.dataset.retry);loadOptions(this.dataset.retry);});
     $modal.on('input','#filter-info, #filter-eco',function(){updateSlider(this.id.slice(7));});
+    $modal.on('change','#filter-base-only',function(){draft.base_only=this.checked;});
     $modal.on('input change','#filter-parameters, #filter-parameter-unit',()=>$('#filter-parameters')[0].setCustomValidity(''));
     $modal.on('click','.filter-done',applyFilters);
     $modal.on('click','.filter-cancel',closeFilters);

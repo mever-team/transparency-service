@@ -182,7 +182,7 @@ function renderHistoryGraph(history, currentId, container) {
         const selfMessage=selfLabels.get(id)||'';
         const message=(selfMessage !== String(version) ? selfMessage : '') || incoming[0] || '';
         const author=String(owner??'');
-        const versionText=draft?'Draft':(/^version\s/i.test(String(version)) ? String(version) : 'Version '+String(version));
+        const versionText=draft?'Draft':(/^version\s/i.test(String(version)) ? String(version) : 'version '+String(version));
         const messageText=[message,author?'by '+author:''].filter(Boolean).join(' ');
         const status=id===currentId?'Current card':id===compareToId?'Compared card':'';
         const link=el('a','hg-card'+(id===currentId?' is-current':id===compareToId?' is-compared':'')+(draft?' is-draft':''));
