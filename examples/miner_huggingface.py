@@ -1,7 +1,16 @@
-NEW_MODELS_LIMIT = 50  # 0 disables Hugging Face discovery.
+NEW_MODELS_LIMIT = 5000  # 0 disables Hugging Face discovery.
 UPDATE_EXISTING = False
 ADD_RELATIONS = True
 REMOVE_FAMILIES = False  # Delete existing family cards before rebuilding.
+
+BASE_URL = "https://trai.mever.gr"
+API_URL = BASE_URL + "/transparency"
+USERNAME = "admin"
+PASSWORD = "admin"
+FAMILY_VERSION = "family"
+RELATION_MESSAGE = ""
+FAMILY_METADATA_PREFIX = "Family hierarchy metadata:"
+MISSING_LONG_TEXT_PREFIX = "*This information may not apply to some versions of this model family.*\n\n"
 
 import requests
 import aicard as aic
@@ -10,20 +19,13 @@ import trafilatura
 from collections import defaultdict
 from tqdm import tqdm
 from urllib.parse import urlparse
-from aicard.card.fields import Field
+from aicard.card.fields import Field, LongText
 from aicard.service.assistants import SemanticMatcher
 from aicard.utils.import_addons import (
     huggingface_redirect,
     github_redirect,
     ollama_redirect,
 )
-
-BASE_URL = "http://127.0.0.1:5000"
-API_URL = BASE_URL + "/transparency"
-USERNAME = "admin"
-PASSWORD = "admin"
-FAMILY_VERSION = "family"
-RELATION_MESSAGE = ""
 
 logger = aic.service.logger.Logger()
 
@@ -72,15 +74,32 @@ def hf_model_id(url):
 
 
 def family_description(name):
-    return f"This model card represents the {name} family of models."
+    return f"This model card represents the {name} family of models. See versions. Shared fields are filled in."
 
 
 def is_family(card):
     return card.data["overview"]["version"].get() in (FAMILY_VERSION, "model family")
 
 
+def known_value(value):
+    return value is not None and str(value).strip().lower() not in ("", "unknown", "n/a")
+
+
+def split_family_metadata(description):
+    # Separate the generated final paragraph from the original description.
+    # This prevents it from influencing common-description aggregation.
+    description = description or ""
+    marker = "\n\n" + FAMILY_METADATA_PREFIX
+    if marker in description:
+        original, _, metadata = description.rpartition(marker)
+        return original, FAMILY_METADATA_PREFIX + metadata
+    if description.startswith(FAMILY_METADATA_PREFIX):
+        return "", description
+    return description, ""
+
+
 def snapshot_fields(card):
-    return {
+    snapshot = {
         category: {
             key: field.get()
             for key, field in fields.items()
@@ -89,16 +108,26 @@ def snapshot_fields(card):
         for category, fields in card.data.items()
         if isinstance(fields, dict)
     }
+    if "description" in snapshot.get("overview", {}):
+        snapshot["overview"]["description"], _ = split_family_metadata(
+            snapshot["overview"]["description"]
+        )
+    return snapshot
 
 
-def common_value(members, category, key):
+def common_value(members, category, key, field):
     if len(members) < 2:
         return None
     values = [member.get(category, {}).get(key) for member in members]
-    first = values[0]
-    if not first or str(first).strip().lower() in ("", "unknown", "n/a"):
+    known = [value for value in values if known_value(value)]
+    if not known:
         return None
-    return first if all(value == first for value in values) else None
+    first = known[0]
+    if not all(value == first for value in known):
+        return None
+    if isinstance(field, LongText) and len(known) < len(values):
+        return MISSING_LONG_TEXT_PREFIX + first
+    return first
 
 
 def build_family_card(name, members):
@@ -115,10 +144,12 @@ def build_family_card(name, members):
                     continue
                 if category == "overview" and key in ("name", "version", "description"):
                     continue
-                value = common_value(members, category, key)
+                value = common_value(members, category, key, field)
                 if value is not None:
                     field.set(value)
-        shared_description = common_value(members, "overview", "description")
+        shared_description = common_value(
+            members, "overview", "description", card.data["overview"]["description"]
+        )
         if shared_description:
             description += "\n\n" + shared_description
     card.data["overview"]["name"].set(name)
@@ -304,6 +335,11 @@ def ensure_family(name, members, families, relation_cache, base_models):
                 raise ValueError(f"Existing base model {name} is not published.")
             logger.info(f"Using existing base model {name} ({card_id})")
             return card_id
+        # Retain the generated paragraph until the hierarchy metadata is refreshed.
+        _, metadata = split_family_metadata(card.data["overview"]["description"].get())
+        if metadata:
+            description = local_card.data["overview"]["description"].get()
+            local_card.data["overview"]["description"].set(description + "\n\n" + metadata)
         # Reset every schema field explicitly, including previously inherited values.
         # The server derives the title from the family name on commit.
         for category, fields in local_card.data.items():
@@ -343,10 +379,70 @@ def ensure_specialization(parent_id, child_id, relation_cache):
     logger.info(f"Specialization: {parent_id} -> {child_id}")
 
 
+def refresh_family_descriptions(card_ids, parents):
+    # Follow successfully established family relations, including proper base
+    # models used as family parents. A visited set also handles multiple paths.
+    parent_values = {}
+    failed = set()
+
+    def get_parent_values(card_id):
+        if card_id not in parent_values:
+            try:
+                overview = conn.attach(card_id).data["overview"]
+                parent_values[card_id] = (overview["task"].get(), overview["type"].get())
+            except Exception as e:
+                failed.add(card_id)
+                parent_values[card_id] = (None, None)
+                logger.warn(f"Could not read ancestor {card_id}: {e}")
+        return parent_values[card_id]
+
+    for card_id in tqdm(sorted(card_ids), desc="Updating family descriptions"):
+        seen = {card_id}
+        pending = list(parents.get(card_id, ()))
+        tasks, types = set(), set()
+        incomplete = False
+        while pending:
+            parent_id = pending.pop()
+            if parent_id in seen:
+                continue
+            seen.add(parent_id)
+            task, model_type = get_parent_values(parent_id)
+            if parent_id in failed:
+                incomplete = True
+            if known_value(task):
+                tasks.add(str(task).strip())
+            if known_value(model_type):
+                types.add(str(model_type).strip())
+            pending.extend(parents.get(parent_id, ()))
+
+        if incomplete:
+            continue  # Keep the existing description if an ancestor could not be read.
+        try:
+            card = conn.attach(card_id)
+            field = card.data["overview"]["description"]
+            previous = field.get() or ""
+            original, _ = split_family_metadata(previous)
+            details = []
+            if tasks:
+                details.append("Tasks: " + ", ".join(sorted(tasks, key=str.casefold)))
+            if types:
+                details.append("Types: " + ", ".join(sorted(types, key=str.casefold)))
+            description = original
+            if details:
+                paragraph = FAMILY_METADATA_PREFIX + " " + "; ".join(details) + "."
+                description = (original + "\n\n" if original else "") + paragraph
+            if description != previous:
+                field.set(description)
+                card.commit()
+        except Exception as e:
+            logger.warn(f"Could not update family description for {card_id}: {e}")
+
+
 def build_model_families(models, families):
     family_members = defaultdict(set)
     leaf_relations = []
     relation_cache = {}
+    parents = defaultdict(set)
 
     # Identify every required prefix before editing any model. A real model
     # may itself be a specialization of a shorter name and a base for others.
@@ -428,16 +524,26 @@ def build_model_families(models, families):
         parent_name = name.rpartition("-")[0]
         if parent_name in ready_families:
             try:
-                ensure_specialization(ready_families[parent_name], child_id, relation_cache)
+                parent_id = ready_families[parent_name]
+                ensure_specialization(parent_id, child_id, relation_cache)
+                if parent_id != child_id:
+                    parents[child_id].add(parent_id)
             except Exception as e:
                 logger.warn(f"Could not link family {name}: {e}")
 
     for parent_name, child_id in tqdm(leaf_relations, desc="Linking specializations"):
         if parent_name in ready_families:
             try:
-                ensure_specialization(ready_families[parent_name], child_id, relation_cache)
+                parent_id = ready_families[parent_name]
+                ensure_specialization(parent_id, child_id, relation_cache)
+                if parent_id != child_id:
+                    parents[child_id].add(parent_id)
             except Exception as e:
                 logger.warn(f"Could not link model {child_id}: {e}")
+
+    # Include nested families and actual models, without replacing their own
+    # descriptions or changing their task/type dropdowns.
+    refresh_family_descriptions(set(model_names) | set(ready_families.values()), parents)
 
 
 session = None
@@ -480,3 +586,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

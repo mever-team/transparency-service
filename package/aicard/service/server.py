@@ -433,25 +433,32 @@ def serve(
             page_size = min(100, max(1, int(data.get('page_size', 50))))
             quality_limit = float(data.get('info', 0)) / 100.0
             if not math.isfinite(quality_limit): raise ValueError
-        except (TypeError, ValueError, OverflowError): abort(400, description="Invalid page, page_size or info.")
+        except (TypeError, ValueError, OverflowError):
+            abort(400, description="Invalid page, page_size or info.")
 
         query = data.get('query', '')
         owner = data.get('user', '')
         base_only = data.get('base_only', False)
         if not isinstance(query, str) or not isinstance(owner, str):
             abort(400, description="query and user must be strings.")
-        if not isinstance(base_only, bool): abort(400, description="base_only must be a boolean.")
+        if not isinstance(base_only, bool):
+            abort(400, description="base_only must be a boolean.")
+
         query = re.sub(r'\s+', ' ', query).strip().lower()
         query = re.sub(r'[^a-z0-9_\-\s]', '', query).strip()
         owner = owner.strip().lower()
         fts_query = re.sub(r'[^a-z0-9\s]', ' ', query)
         fts_query = re.sub(r'\s+', ' ', fts_query).strip()
 
-        # All search branches use exactly the same filters and bound values.
+        # All search branches use the same filters and bound values.
         conditions = ['cards.quality >= ?']
         args = [quality_limit]
-        if not data.get('drafts', False): conditions.append("cards.desc <> ''")
-        else: abort(400, "Public visibility of draft cards has been phased out.")
+
+        if not data.get('drafts', False):
+            conditions.append("cards.desc <> ''")
+        else:
+            abort(400, "Public visibility of draft cards has been phased out.")
+
         if base_only:
             conditions.append("""
                 NOT EXISTS (
@@ -459,9 +466,11 @@ def serve(
                     WHERE child_id = cards.id AND parent_id <> child_id
                 )
             """)
+
         if owner:
             conditions.append('LOWER(cards.user) = ?')
             args.append(owner)
+
         for key, column in [('type', 'overview__type'), ('task', 'overview__task')]:
             values = data.get(key, [])
             if isinstance(values, str):
@@ -471,11 +480,11 @@ def serve(
             if values:
                 conditions.append(f"cards.{column} IN ({','.join('?' for _ in values)})")
                 args.extend(values)
+
         where = ' AND '.join(conditions)
 
         # Preserve FTS relevance, with title matches as a fallback.
-        # Materialize scores before aggregating: FTS5 bm25 must run in its
-        # original MATCH context. Deduplicate IDs BEFORE LIMIT/OFFSET.
+        # Deduplicate IDs before pagination.
         if len(query) >= 3 and fts_query:
             matching_ctes = f"""
                 candidates AS MATERIALIZED (
@@ -487,7 +496,7 @@ def serve(
                     UNION ALL
                     SELECT cards.id, 9999 AS rank
                     FROM cards
-                    WHERE LOWER(cards.title) LIKE ? AND {where}
+                    WHERE LOWER(cards.overview__name) LIKE ? AND {where}
                 ),
                 matched AS MATERIALIZED (
                     SELECT id, MIN(rank) AS rank
@@ -498,14 +507,14 @@ def serve(
             params = [fts_query, *args, 50 if owner else 10, f'%{query}%', *args]
             direction = 'ASC'
         else:
-            # Keep original ID ordering for short searches and user listings;
-            # otherwise order by information completeness, then ID.
             rank = '0' if query or owner else 'cards.quality'
             direction = 'ASC' if query or owner else 'DESC'
             params = list(args)
+
             if query:
-                where += ' AND LOWER(cards.title) LIKE ?'
+                where += ' AND LOWER(cards.overview__name) LIKE ?'
                 params.append(f'%{query}%')
+
             matching_ctes = f"""
                 matched AS MATERIALIZED (
                     SELECT cards.id, {rank} AS rank
@@ -513,34 +522,65 @@ def serve(
                 )
             """
 
+        # Aggregate direct child versions in a single SQL operation.
+        # Exclude self-relations and retain cards without children.
+        child_count = "0"
+        child_join = ""
+
+        if base_only:
+            matching_ctes += """
+                , child_counts AS (
+                    SELECT parent_id, COUNT(DISTINCT child_id) AS cnt
+                    FROM card_children
+                    WHERE parent_id <> child_id
+                    GROUP BY parent_id
+                )
+            """
+            child_count = "COALESCE(child_counts.cnt, 0)"
+            child_join = """
+                LEFT JOIN child_counts
+                    ON child_counts.parent_id = matched.id
+            """
+
         # Count and page in the same SQL statement (one database snapshot).
-        # The LEFT JOIN retains the total even for an empty/out-of-range page.
+        # The LEFT JOIN retains the total for empty/out-of-range pages.
         offset = min((page - 1) * page_size, 2 ** 63 - 1)
         cursor = conn.conn.cursor()
+
         try:
             cursor.execute(f"""
                 WITH {matching_ctes},
                 page_ids AS (
-                    SELECT id, rank FROM matched
-                    ORDER BY rank {direction}, id ASC
+                    SELECT matched.id, matched.rank,
+                           {child_count} AS child_count
+                    FROM matched
+                    {child_join}
+                    ORDER BY child_count DESC, matched.rank {direction},
+                             matched.id ASC
                     LIMIT ? OFFSET ?
                 ),
-                totals AS (SELECT COUNT(*) AS total FROM matched)
-                SELECT totals.total, cards.id, cards.title, cards.user,
+                totals AS (
+                    SELECT COUNT(*) AS total FROM matched
+                )
+                SELECT totals.total, cards.id, cards.overview__name, cards.user,
                        cards.desc, cards.quality, cards.overview__description,
                        cards.overview__type, cards.overview__task,
                        cards.overview__date, cards.performance__energy_consumption
                 FROM totals
                 LEFT JOIN page_ids ON 1 = 1
                 LEFT JOIN cards ON cards.id = page_ids.id
-                ORDER BY page_ids.rank {direction}, page_ids.id ASC
+                ORDER BY page_ids.child_count DESC,
+                         page_ids.rank {direction},
+                         page_ids.id ASC
             """, (*params, page_size, offset))
+
             rows = cursor.fetchall()
         finally:
             cursor.close()
 
         total = int(rows[0][0])
         results = []
+
         for _, card_id, title, creator, desc, quality, overview, model_type, task, date, energy in rows:
             if card_id is None:
                 continue
@@ -550,6 +590,7 @@ def serve(
             if '<img' in overview:
                 overview = ''
             overview = overview.replace('#', '').replace('**', '').strip()
+
             results.append({
                 'id': card_id, 'name': title, 'creator': creator,
                 'desc': desc, 'quality': float(quality or 0),
