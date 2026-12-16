@@ -17,7 +17,7 @@
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="js/shellui.js"></script>
 </head>
-<body class="trai-index-page" data-index-view="landing">
+<body class="trai-index-page" data-index-view="results">
 <script src="js/themes.js"></script>
 <section class="header">
     <div class="row bigWidth">
@@ -28,10 +28,7 @@
                     <div class="header_search">
                         <span class="search_input">
                             <i class="fa-solid fa-magnifying-glass search_icon" aria-hidden="true"></i>
-                            <input placeholder="Search for a model or add a filter…" type="text" id="topic" aria-label="Search for model name or text" autocomplete="off">
-                            <button type="button" id="search-filter-btn" class="search_filter_button" title="Search filters" aria-label="Search filters" aria-controls="filters" aria-haspopup="dialog" aria-expanded="false" disabled>
-                                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-                            </button>
+                            <input placeholder="Search for a model…" type="text" id="topic" aria-label="Search for model name or text" autocomplete="off">
                         </span>
                     </div>
                     <div class="header_actions">
@@ -47,8 +44,8 @@
             </div>
         </div>
     </div>
-    <!-- Keep the original filter insertion point for filters.js and active filter chips. -->
-    <div class="filters">
+    <!-- Compatibility target; active filters now appear in the sidebar. -->
+    <div class="filters filters-empty" hidden>
         <div class="row bigWidth">
             <div class="small-12 medium-12 large-12 columns"></div>
         </div>
@@ -59,27 +56,34 @@
     <div class="search_wrapper">
         <div class="row bigWidth">
             <div class="small-12 medium-12 large-12 columns">
-                <div class="search">
-                    <div class="main_search_wrapper_results"><div class="loading-overlay" id="loading"><div class="spinner"></div></div></div>
-                    <section id="model-browse" aria-label="Model categories">
-                        <div class="model-browse-info">
-                            <div class="browse-info-item">
-                                <div><h2>TrAI: a repository for Transparent AI</h2><p>- Structured AI model capabilities, use, risks, etc.</p><p>- Information score, eco rating for local models.</p><p>- Factual chat with models.</p><p>- Deterministic and agentic tools to add models.</p></div>
-                                <img src="img/transparency_img.png" alt="">
-                            </div>
-                        </div>
-                        <p id="model-browse-intro" aria-live="polite">Looking for a specific task?</p>
-                        <div id="model-category-grid" class="model-category-grid">
-                            <button type="button" class="model-category" data-show-all><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>All Models</span><i class="fa-solid fa-chevron-right category-arrow" aria-hidden="true"></i></button>
-                        </div>
+                <div class="repository-layout">
+                    <aside id="filter-sidebar" class="filter-sidebar" aria-label="Model filters">
+                        <button type="button" class="model-category" data-show-all aria-pressed="true"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>All Models</span></button>
+                        <div id="model-category-grid" aria-label="Task categories"></div>
                         <p id="category-status" role="status"></p>
-                    </section>
-                    <p id="search-error" role="alert" hidden></p>
-                    <table id="resultsTable" tabindex="-1" aria-label="Model search results" hidden><tbody></tbody></table>
-                    <nav id="model-pagination" aria-label="Model results pages" hidden>
-                        <p id="model-page-summary" role="status" aria-live="polite"></p>
-                        <div id="model-page-buttons"></div>
-                    </nav>
+                        <div class="sidebar-toggles">
+                            <label class="family-toggle" for="filter-base-only">
+                                <span>Model families</span>
+                                <input type="checkbox" id="filter-base-only" class="sidebar-switch" role="switch">
+                            </label>
+                            <label class="family-toggle" for="filter-local-only">
+                                <span>Local models</span>
+                                <input type="checkbox" id="filter-local-only" class="sidebar-switch" role="switch">
+                            </label>
+                        </div>
+                        <div id="sidebar-extra-filters" aria-label="Additional filters" hidden></div>
+                        <button type="button" id="filter-more" class="model-category" aria-haspopup="dialog" aria-controls="filters" aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Custom filter</span><i class="fa-solid fa-chevron-right category-arrow" aria-hidden="true"></i></button>
+
+                    </aside>
+                    <div class="search repository-results" role="region" aria-label="Model search results" aria-busy="false">
+                        <div class="main_search_wrapper_results"><div class="loading-overlay" id="loading"><div class="spinner"></div></div></div>
+                        <p id="search-error" role="alert" hidden></p>
+                        <table id="resultsTable" tabindex="-1" aria-label="Model search results" hidden><tbody></tbody></table>
+                        <nav id="model-pagination" aria-label="Model results pages" hidden>
+                            <p id="model-page-summary" role="status" aria-live="polite"></p>
+                            <div id="model-page-buttons"></div>
+                        </nav>
+                    </div>
                 </div>
             </div>
         </div>
@@ -132,7 +136,7 @@
     </div>
 </div>
 
-<div id="filters" class="modal modal__bg" role="dialog" aria-modal="true" aria-label="Filters" aria-hidden="true">
+<div id="filters" class="modal modal__bg" role="dialog" aria-modal="true" aria-label="More filters" aria-hidden="true">
     <div class="modal__dialog filter__dialog">
         <div class="modal__content">
             <div class="filter-tabs" role="tablist" aria-label="Filter categories">
@@ -175,7 +179,7 @@
                 </section>
             </div>
             <div class="filter-dialog-actions">
-                <button type="button" id="filter-clear">Clear all</button>
+                <button type="button" id="filter-clear">Clear</button>
                 <div><button type="button" class="filter-cancel">Cancel</button><button type="button" class="filter-done">Apply filters</button></div>
             </div>
         </div>

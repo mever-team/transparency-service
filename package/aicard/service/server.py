@@ -427,22 +427,29 @@ def serve(
         data = request.get_json()
         if data is None:
             data = {}
-        if not isinstance(data, dict): abort(400, description="Expected a JSON object.")
+        if not isinstance(data, dict):
+            abort(400, description="Expected a JSON object.")
+
         try:
             page = max(1, int(data.get('page', 1)))
             page_size = min(100, max(1, int(data.get('page_size', 50))))
             quality_limit = float(data.get('info', 0)) / 100.0
-            if not math.isfinite(quality_limit): raise ValueError
+            if not math.isfinite(quality_limit):
+                raise ValueError
         except (TypeError, ValueError, OverflowError):
             abort(400, description="Invalid page, page_size or info.")
 
         query = data.get('query', '')
         owner = data.get('user', '')
         base_only = data.get('base_only', False)
+        local_only = data.get('local_only', False)
+
         if not isinstance(query, str) or not isinstance(owner, str):
             abort(400, description="query and user must be strings.")
         if not isinstance(base_only, bool):
             abort(400, description="base_only must be a boolean.")
+        if not isinstance(local_only, bool):
+            abort(400, description="local_only must be a boolean.")
 
         query = re.sub(r'\s+', ' ', query).strip().lower()
         query = re.sub(r'[^a-z0-9_\-\s]', '', query).strip()
@@ -467,18 +474,27 @@ def serve(
                 )
             """)
 
+        if local_only:
+            conditions.append("""
+                typeof(cards.performance__energy_consumption) = 'text'
+                AND cards.performance__energy_consumption <> ''
+            """)
+
         if owner:
             conditions.append('LOWER(cards.user) = ?')
             args.append(owner)
 
-        for key, column in [('type', 'overview__type'), ('task', 'overview__task')]:
+        for key, column in [('type', 'overview__type'),
+                            ('task', 'overview__task')]:
             values = data.get(key, [])
             if isinstance(values, str):
                 values = [values]
             if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
                 abort(400, description=f"{key} must be a string or list of strings.")
             if values:
-                conditions.append(f"cards.{column} IN ({','.join('?' for _ in values)})")
+                conditions.append(
+                    f"cards.{column} IN ({','.join('?' for _ in values)})"
+                )
                 args.extend(values)
 
         where = ' AND '.join(conditions)
@@ -504,7 +520,10 @@ def serve(
                     GROUP BY id
                 )
             """
-            params = [fts_query, *args, 50 if owner else 10, f'%{query}%', *args]
+            params = [
+                fts_query, *args, 50 if owner else 10,
+                f'%{query}%', *args
+            ]
             direction = 'ASC'
         else:
             rank = '0' if query or owner else 'cards.quality'
@@ -592,10 +611,16 @@ def serve(
             overview = overview.replace('#', '').replace('**', '').strip()
 
             results.append({
-                'id': card_id, 'name': title, 'creator': creator,
-                'desc': desc, 'quality': float(quality or 0),
-                'description': overview, 'type': model_type, 'task': task,
-                'date': date, 'energy': energy
+                'id': card_id,
+                'name': title,
+                'creator': creator,
+                'desc': desc,
+                'quality': float(quality or 0),
+                'description': overview,
+                'type': model_type,
+                'task': task,
+                'date': date,
+                'energy': energy
             })
 
         return jsonify({
