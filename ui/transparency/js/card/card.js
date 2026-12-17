@@ -1,5 +1,24 @@
 import {htmlToMarkdown, markdownToHtml, initMediumEditor, initTableControls} from "./medium_editor.js"
+import {detectTrAICard, importFromTraiCard} from "./import_from_trai.js"
 
+// The numbers correspond to ai_act_element in the supplied ModelCard schema.
+// Question descriptions below are derived from those field descriptions.
+const AI_ACT_QUESTIONS = [
+    ["What is the model?", "Name, purpose, capabilities, creator, version, geographic markets and contact information."],
+    ["What are the system components?", "Model task, software dependencies, hardware requirements and training methodology."],
+    ["How was the model designed?", "Architecture, data flows, design decisions, input and output formats, trade-offs and dataset selection."],
+    ["What are the training and evaluation data sources?", "Training and evaluation data sources, acquisition and governance, and evaluation datasets."],
+    ["How are model risks managed?", "Threats, their consequences, risk evaluation, mitigation and residual risks."],
+    ["How current and representative is the evaluation data?", "Quality, completeness and suitability of the evaluation set for the deployment environment."],
+    ["How is human oversight implemented?", "Operator monitoring, intervention, qualifications, override and stop mechanisms."],
+    ["How was performance validated?", "Evaluation metrics and results, test conditions, bias, robustness and stress testing."],
+    ["How is the model secured?", "Data and model integrity, access controls, encryption and vulnerability management."],
+    ["How are bias and performance monitored?", "Post-deployment monitoring, accuracy thresholds, group benchmarks, drift and bias responses."],
+    ["What instructions are available to users?", "Use instructions, maintenance, logging obligations, incident contact and performance limitations."],
+    ["How is the model reviewed after release?", "Monitoring frequency, review thresholds, incident reporting and feedback into risk management."],
+    ["What interfaces and constraints apply?", "APIs, integration points, performance constraints and compatibility with earlier versions."],
+    ["Which standards and specifications are used?", "Standards applied, their scope, common specifications and justified deviations."]
+];
 
 export function formatHours(hours) {
     const totalSeconds = Math.round(hours * 3600);
@@ -96,7 +115,11 @@ $(function() {
         }
     });
     let cardJson;
-    let summaryJson;
+    // A field is rendered exactly once. Moving its DOM row between the views
+    // preserves edits, active editors, comparison cells and the saved identity.
+    const fieldRows = [];
+    let activeView = 'summary';
+    let detailIndex = 0;
     const fieldStates = new Set();
     let saving = false;
     let refining = false;
@@ -106,7 +129,6 @@ $(function() {
     let pendingAction = null;
     let replayingAction = false;
     let comparedJson;
-    let comparedJsonSimple;
     let historyLoading = false;
     const hasNumberOfParams = [
         "Neural Networks",
@@ -120,8 +142,8 @@ $(function() {
     ]
 
     function renderQuality(jsonData) {
-        const percent = Math.round(Number(jsonData.quality) * 100);
-        $("#details-info").text(jsonData.quality != null && Number.isFinite(percent) ? `(${Math.max(0, Math.min(100, percent))}% info)` : "");
+        const percent = Math.max(0, Math.min(100, Math.round(Number(jsonData.quality) * 100) || 0));
+        $("#details-info").text(jsonData.quality != null && Number.isFinite(percent) ? `(${Math.max(0, Math.min(100, percent))}% Information)` : "");
         const qualityColor =
             percent > 70 ? 'var(--green-primary)' :
             percent > 40  ? 'var(--yellow-primary)' :
@@ -152,6 +174,11 @@ $(function() {
                 </i>
             </div>
         `);
+        const aiact = Number(jsonData.aiact);
+        // Show an upper bound without understating it through rounding.
+        const aiactPercent = Math.ceil(Number((Math.max(0, Math.min(1, aiact)) * 100).toFixed(10)));
+        $('#aiact-info').text(jsonData.aiact != null && jsonData.aiact !== '' && Number.isFinite(aiact)
+            ? `(≤${aiactPercent}% AI Act)` : '');
         const energy= Math.max(0, Math.min(200, parseFloat(jsonData.energy) || 0));
         if(energy) {
             const energyColor =
@@ -202,6 +229,9 @@ $(function() {
         license: "fa-file-contract",
         home: "fa-house",
         contact: "fa-envelope",
+        geographic_markets: "fa-earth-europe",
+        incident_handler: "fa-headset",
+        design: "fa-sitemap",
         citation: "fa-quote-left",
         more: "fa-ellipsis",
         // Intended use
@@ -214,8 +244,16 @@ $(function() {
         inputs_outputs: "fa-right-left",
         factors: "fa-filter",
         hardware: "fa-microchip",
+        interfaces: "fa-plug",
+        maintenance: "fa-wrench",
+        trade_offs: "fa-scale-balanced",
         // Training and evaluation
         datasets: "fa-database",
+        sources: "fa-link",
+        properties: "fa-chart-pie",
+        bias_mitigation: "fa-scale-unbalanced",
+        integrity: "fa-shield-halved",
+        compatibility: "fa-code-compare",
         motivation: "fa-lightbulb",
         preprocessing: "fa-gears",
         standards: "fa-clipboard-check",
@@ -224,6 +262,9 @@ $(function() {
         analysis: "fa-chart-line",
         metrics: "fa-chart-simple",
         thresholds: "fa-gauge-high",
+        environt: "fa-flask",
+        robustness: "fa-shield",
+        limitations: "fa-circle-exclamation",
         methodology: "fa-list-ol",
         energy_consumption: "fa-bolt",
         environmental_impact: "fa-leaf",
@@ -234,11 +275,15 @@ $(function() {
         risks: "fa-triangle-exclamation",
         security: "fa-shield-halved",
         caveats: "fa-circle-exclamation",
+        monitoring: "fa-chart-line",
+        data_collection: "fa-database",
+        review: "fa-clipboard-check",
+        human_oversight: "fa-eye",
     });
 
     function getFieldIcon(fieldName) {
         const key = String(fieldName ?? "").trim().toLowerCase().replace(/\s+/g, "_");
-        if (!Object.prototype.hasOwnProperty.call(FIELD_ICONS, key)) return "!!";
+        if (!Object.prototype.hasOwnProperty.call(FIELD_ICONS, key)) return '<i class="fa-solid fa-circle-info" aria-hidden="true"></i>';
         return `<i class="fa-solid ${FIELD_ICONS[key]}" aria-hidden="true"></i>`;
     }
 
@@ -250,7 +295,7 @@ $(function() {
     function error_message(message) {
         console.log(message);
         $('#popup-error-screen').css('display' , 'flex');
-        if(message) $('#error-message').html(message);
+        if(message) $('#error-message').text(message);
     }
 
     function error_handler(xhr, status, error) {
@@ -268,16 +313,10 @@ $(function() {
     $('#cancel-refine-btn').on('click', function () {$('#modal-refine-screen').css('display' , 'none')});
 
     $(document).on("click", ".naccs .menu div", function () {
-        let numberIndex = $(this).index();
-        if (!$(this).hasClass("active")) {
-            $(".naccs .menu div").removeClass("active");
-            $(".nacc > li").removeClass("active");
-            $(".nacc > li").not("#simpleSection").eq(numberIndex).addClass("active");
-            $(this).addClass("active");
-        }
-        $(window).trigger('resize');
+        if (activeView !== 'details') return;
+        detailIndex = $(this).index();
+        showView('details');
     });
-
 
     $(document).on('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -317,31 +356,16 @@ $(function() {
     $("#share-telegram").attr("href", `https://t.me/share/url?url=${pageUrl}&text=${pageTitle}`);
     $('#account-btn').click(() => { window.location.href = 'account.html'; });
 
-    // Use the URL tab for both external sources and cards hosted on this service.
-    // Never infer a local card from a matching filename on a different origin.
-    function detectServiceCard(value) {
-        const raw = String(value ?? '').trim();
-        if (!raw) return null;
-        let url;
-        try { url = new URL(raw, window.location.href); } catch { return null; }
-        const paths = new Set([new URL('model_card.html', window.location.href).pathname,
-            new URL('card.html', window.location.href).pathname]);
-        if (!/^https?:$/.test(url.protocol) || url.origin !== window.location.origin ||
-            url.username || url.password || !paths.has(url.pathname)) return null;
-        const ids = url.searchParams.getAll('id');
-        const sourceId = ids.length === 1 && /^[1-9]\d*$/.test(ids[0]) ? ids[0] : null;
-        return {sourceId, valid: !!sourceId && sourceId !== String(id)};
-    }
+    const detectServiceCard = value => detectTrAICard(value, id);
 
     let importMode = 'url';
     const $importDialog = $('#modal-autocomplete-screen');
     function syncImportSource() {
         const local = importMode === 'url' ? detectServiceCard($('#card-url').val()) : null;
         const $hint = $('#import-source-hint');
-        $hint.prop('hidden', !local).text(!local ? '' : !local.sourceId
-            ? 'This card URL does not contain a valid model ID.'
-            : !local.valid ? 'Choose a different model card.'
-            : 'Transparent AI card detected. Missing information will be copied directly, without AI refinement.');
+        $hint.prop('hidden', !local).text(!local ? '' : !local.valid
+            ? local.error
+            : 'Transparent AI card detected. Import from this card without AI refinement. Existing saved values may be replaced.');
         $hint.toggleClass('is-error', !!local && !local.valid);
         $('#import-local-card').prop('hidden', !local).prop('disabled', importing || !local?.valid);
         $importDialog.find('.assistants_wrapper').toggle(!local);
@@ -385,49 +409,27 @@ $(function() {
         if (['import', 'complete', 'completion', 'autocomplete'].includes(name)) return 'import';
         return null;
     }
-    function mergeMissingFields(targetData, sourceData) {
-        const payload = JSON.parse(JSON.stringify(targetData.filter(section => section.name !== 'history')));
-        let count = 0;
-        for (const section of payload) {
-            const source = sourceData.find(item => item.name === section.name);
-            if (!Array.isArray(section.value) || !Array.isArray(source?.value)) continue;
-            for (const field of section.value) {
-                // Publication is an explicit action; do not copy another card's version.
-                if (field.name === 'version' || !isMissingFieldValue(field.value)) continue;
-                const match = source.value.find(item => item.name === field.name);
-                if (!match || typeof match.value !== 'string' || isMissingFieldValue(match.value)) continue;
-                if (field.type && match.type && field.type !== match.type) continue;
-                field.value = match.value;
-                count++;
-            }
-        }
-        return {payload, count};
-    }
     async function importServiceCard() {
-        if (importMode !== 'url' || importing || saving || refining || hasUnsaved() || !ownsCard()) return;
+        if (importMode !== 'url' || importing || saving || refining || !ownsCard()) return;
+        if (hasUnsaved()) {
+            $('#import-error').text('Save or cancel your edits before importing.').show();
+            return;
+        }
         const local = detectServiceCard($('#card-url').val());
-        if (!local?.valid) return;
+        if (!local?.valid) {
+            $('#import-error').text(local?.error || 'Provide a valid TrAI model card URL.').show();
+            return;
+        }
         importing = true;
         syncImportSource();
         $('#import-error').hide().empty();
         $('#agent-info').text('Importing information from a Transparent AI card…').addClass('active');
         syncDraftPanel();
         try {
-            const headers = {Authorization: 'Bearer ' + token};
-            const source = await $.ajax({url: '/transparency/card/' + encodeURIComponent(local.sourceId), method: 'GET', dataType: 'json', headers});
-            if (!Array.isArray(source?.data)) throw new Error('The source card could not be read.');
-            // Fetch the latest saved destination to avoid overwriting a stale snapshot.
-            const target = await $.ajax({url: '/transparency/card/' + encodeURIComponent(id), method: 'GET', dataType: 'json', headers});
-            if (target?.creator !== loggedUser || !Array.isArray(target.data)) throw new Error('The destination card could not be edited.');
-            const {payload, count} = mergeMissingFields(target.data, source.data);
-            if (!count) {
-                $('#import-error').text('There are no missing fields that can be copied from this card.').show();
-                return;
-            }
-            await $.ajax({url: '/transparency/card/' + encodeURIComponent(id), method: 'PUT', contentType: 'application/json', headers, data: JSON.stringify(payload)});
-            recordOperation('card-import', true, id, count);
+            await importFromTraiCard($('#card-url').val(), id, token);
+            recordOperation('card-import', true, id);
             $('#modal-autocomplete-screen').hide();
-            showOperationFlash('card-import', null, count);
+            showOperationFlash('card-import');
             await normalRender(null, false);
         } catch (error) {
             $('#import-error').text(error?.responseJSON?.error || error?.message || 'Could not import the source card.').show();
@@ -446,7 +448,7 @@ $(function() {
         $('#history-view').removeClass('active');
     }
     function showHistory() {
-        $('#technical-view, #simple-view').removeClass('active');
+        $('#technical-view, #simple-view, #aicard-view').removeClass('active');
         $('#history-view').addClass('active');
         $('#summary-heading').prop('hidden', true);
         $menu.removeClass('active');
@@ -472,46 +474,78 @@ $(function() {
         });
     }
 
-    $('#simple-view').click(function(){
-        if (!allowViewChange(this)) return;
-        $('#technical-view').removeClass('active');
+    function restoreDetailRows() {
+        // append moves the original node; it neither clones nor destroys editors.
+        for (const entry of fieldRows) {
+            entry.$home.append(entry.$row);
+            entry.$row.find('.field-origin').prop('hidden', true);
+        }
+        new Set(fieldRows.map(entry => entry.$home[0])).forEach(section => orderFields($(section)));
+    }
+
+    function updateFieldOrigins($section) {
+        const $rows = $section.children('.field');
+        const counts = new Map();
+        const keyOf = row => String(row.getAttribute('data-name') || '').trim().toLowerCase();
+        $rows.each(function () {
+            const key = keyOf(this);
+            counts.set(key, (counts.get(key) || 0) + 1);
+        });
+        $rows.each(function () {
+            $(this).find('.field-origin').prop('hidden', counts.get(keyOf(this)) < 2);
+        });
+    }
+
+    function showView(view) {
+        activeView = view;
+        restoreDetailRows();
+        if (view === 'history') { showHistory(); return; }
         hideHistory();
-        $('#simple-view').addClass('active');
-        $('#summary-heading').prop('hidden', false);
-        $menu.removeClass('active');
-        $('.contents').addClass('simple');
+        $('#simple-view, #aicard-view, #technical-view').removeClass('active');
+        $(view === 'details' ? '#technical-view' : view === 'aiact' ? '#aicard-view' : '#simple-view').addClass('active');
+        $('#summary-heading').prop('hidden', view === 'details').text(view === 'aiact' ? 'EU FOCUS' : 'SUMMARY');
+        $menu.toggleClass('active', view === 'details');
+        $('.contents').toggleClass('simple', view !== 'details');
         $('.nacc > li').removeClass('active');
-        $('.nacc > li#simpleSection').addClass('active');
-    })
-
-
-    $('#history-view').click(function(){
-        if (!allowViewChange(this)) return;
-        $('#technical-view').removeClass('active');
-        showHistory();
-        $('#simple-view').removeClass('active');
-        $menu.removeClass('active');
-        $('.contents').addClass('simple');
-        $('.nacc > li').removeClass('active');
-        $('.nacc > li#simpleSection').addClass('active');
-    })
-
-
-    $('#technical-view').click(function(){
-        if (!allowViewChange(this)) return;
-        $('#technical-view').addClass('active');
-        $('#summary-heading').prop('hidden', true);
-        hideHistory();
-        $('#simple-view').removeClass('active');
-        $menu.addClass('active');
-        // $('.contents').css('margin-left', '190px')
-        $('.contents').removeClass('simple');
-        $('.nacc > li').removeClass('active');
-        $('.nacc > li').not('#simpleSection').first().addClass('active');
-        $('.menu').find('div').removeClass('active');
-        $('.menu div:first-child').addClass('active');
+        if (view === 'details') {
+            const $sections = $('.nacc > li.detail-section');
+            detailIndex = Math.max(0, Math.min(detailIndex, $sections.length - 1));
+            $sections.eq(detailIndex).addClass('active');
+            $menu.children('div').removeClass('active').eq(detailIndex).addClass('active');
+        } else if (view === 'summary') {
+            const $summary = $('#simpleSection .summary-fields');
+            for (const entry of fieldRows) {
+                if (entry.source.is_simple === true) $summary.append(entry.$row);
+            }
+            $summary.children('.no-view-fields').prop('hidden', $summary.children('.field').length > 0);
+            updateFieldOrigins($summary);
+            orderFields($summary);
+            $('#simpleSection').addClass('active');
+        } else {
+            for (const entry of fieldRows) {
+                const group = Number(entry.source.ai_act_element);
+                if (Number.isInteger(group) && group !== 0) {
+                    const $group = $('#aiActSection section[data-ai-element]').filter((_, el) => Number(el.dataset.aiElement) === group);
+                    if ($group.length) {
+                        $group.append(entry.$row);
+                    }
+                }
+            }
+            $('#aiActSection section[data-ai-element]').each(function () {
+                const $section = $(this);
+                $section.children('.no-view-fields').prop('hidden', $section.children('.field').length > 0);
+                updateFieldOrigins($section);
+                orderFields($section);
+            });
+            $('#aiActSection').addClass('active');
+        }
         $(window).trigger('resize');
-    })
+    }
+
+    $('#simple-view').on('click', () => showView('summary'));
+    $('#aicard-view').on('click', () => showView('aiact'));
+    $('#technical-view').on('click', () => showView('details'));
+    $('#history-view').on('click', () => showView('history'));
 
 
     // $(window).on('scroll', function () {
@@ -576,11 +610,11 @@ $(function() {
             if (current !== row) current.before(row);
         });
     }
-    function renderSection(section, index, comparedJson, is_logged_in, no_title=false, dataset="details"){
+    function renderSection(section, index, comparedJson, is_logged_in){
         let baseSection = comparedJson?.data?.find(item => item.name === section.name);
         let sectionTitle = section.name.replace(/_/g, " ").toUpperCase();
         let $section = $("<section>");
-        if (!no_title) $section.append($("<h2>").text(sectionTitle));
+        $section.append($("<h2>").text(sectionTitle));
         if (!section.value.length) $section.append($("<p>").text("No data provided."));
         section.value.forEach((sourceField, fieldIndex) => {
             // Editing a draft must not mutate the last server-confirmed data.
@@ -604,7 +638,11 @@ $(function() {
                 .addClass("info-tooltip")
                 .attr("data-tooltip", field.description)
                 .html(getFieldIcon(field.name.toLowerCase()));
-            $fieldInfo = $("<span>").addClass("field-info").append($fieldInfo).append($fieldName);
+            const $labelText = $('<span class="field-label-text">').append(
+                $fieldName,
+                $('<small class="field-origin" hidden>').text(' (' + formatFieldName(section.name) + ')')
+            );
+            $fieldInfo = $("<span>").addClass("field-info").append($fieldInfo, $labelText);
             let $fieldValue;
 
             if (field.type.startsWith("list:") && is_logged_in) {
@@ -702,7 +740,7 @@ $(function() {
                 });
 
                 // Hide suggestions when clicking outside
-                $(document).on("click", function(e) {
+                $(document).on("click.cardFieldOptions", function(e) {
                     if (!$wrapper.is(e.target) && !$wrapper.has(e.target).length) {
                         $suggestions.hide();
                     }
@@ -763,7 +801,7 @@ $(function() {
                         $field.html($field.html().replace(/\u200B/g, ''));
                     }
                 });
-                const $select = $('<select>').attr('id', `${field.name}-unit-selector`).addClass('unit-selector');
+                const $select = $('<select>').attr('id', `${section.name}-${field.name}-unit-selector`).addClass('unit-selector');
                 units_symbol.forEach((option, index) => {
                     $select.append($('<option>', {
                         value: option,
@@ -792,14 +830,14 @@ $(function() {
             if(is_logged_in) $fieldValue.first().addClass("editable");
 
             // Editable field value
-            if (dataset === "details" && !isMissingFieldValue(field.value)) {
+            if (!isMissingFieldValue(field.value)) {
                 $('.menu').find('div').eq(index).find('.light').removeClass('square');
                 $('.menu').find('div').eq(index).find('.light').addClass('arrow');
             }
             $field.append($fieldInfo).append($fieldValue);
             // hide or show params
-            const fieldName = $fieldInfo.find('.field-name').text().trim().toLowerCase();
-            if(dataset === "details" && fieldName === 'parameters'){
+            const fieldName = String(field.name).trim().toLowerCase();
+            if(fieldName === 'parameters'){
                 let modelType =
                     $section.find('.field[data-name="Type"] .field-value:not(.field-missing-placeholder, .comparison)').text() ||
                     $section.find('.field[data-name="Type"] input').val();
@@ -812,10 +850,10 @@ $(function() {
                     $typeInput.on('input', function(){
                         const value = $(this).val().trim().toLowerCase();
                         if (hasNumberOfParams.some(type => value.includes(type.toLowerCase()))){
-                            $('.field[data-name="Parameters"]').slideDown(400, function(){$(window).trigger('resize')});
+                            $field.slideDown(400, function(){$(window).trigger('resize')});
                         }
                         else{
-                            $('.field[data-name="Parameters"]').slideUp();
+                            $field.slideUp();
                         }
                     })
                 }
@@ -838,15 +876,17 @@ $(function() {
                 $field.append($baseFieldValue);
             }
             classifyLongField($field, sourceField.value, baseField?.value);
+            fieldRows.push({$row: $field, $home: $section, source: sourceField, sectionName: section.name});
             if (is_logged_in) {
-                registerField($field, $fieldValue, sourceField, field, section.name, dataset);
+                registerField($field, $fieldValue, sourceField, field, section.name);
                 classifyLongField($field, sourceField.value, baseField?.value);
             }
         });
         orderFields($section);
         if (is_logged_in){
             function positionUnitSelectors() {
-                $section.find('.unit-selector').each(function () {
+                const $rows = $(fieldRows.filter(entry => entry.$home[0] === $section[0]).map(entry => entry.$row[0]));
+                $rows.find('.unit-selector').each(function () {
                     const $field = $(this).parent();
                     const $fieldUnit = $field.find('span.unit');
                     if (!$fieldUnit.length || !$fieldUnit.is(':visible')) return;
@@ -859,7 +899,7 @@ $(function() {
                     });
                 });
             }
-            $(window).on('resize', positionUnitSelectors);
+            $(window).on('resize.cardFields', positionUnitSelectors);
             $section.find('.unit-selector').each(function () {
                 const $unit = $(this)
                 const $field = $unit.parent();
@@ -928,16 +968,19 @@ $(function() {
             const get = path => $.ajax({url: path, method: "GET", dataType: "json"});
             const optional = path => Promise.resolve(get(path)).catch(() => null);
             const loaded = await Promise.all([
-                get("/transparency/card/" + id),
-                optional("/transparency/card/simple/" + id),
-                compareto ? optional("/transparency/card/" + compareto) : {},
-                compareto ? optional("/transparency/card/simple/" + compareto) : {}
+                get("/transparency/card/" + encodeURIComponent(id)),
+                compareto ? optional("/transparency/card/" + encodeURIComponent(compareto)) : null
             ]);
-            if (hasUnsaved()) return; // A background refresh must not replace active drafts.
-            [cardJson, summaryJson, comparedJson, comparedJsonSimple] = loaded;
+            if (generation !== renderGeneration || hasUnsaved()) return;
+            [cardJson, comparedJson] = loaded;
+            if (!Array.isArray(cardJson?.data)) throw new Error('Invalid model card response.');
+            if (comparedJson && !Array.isArray(comparedJson.data)) comparedJson = null;
             if (compareto && !comparedJson) error_message("Could not load the compared version.");
             fieldStates.forEach(state => { releaseFieldToolbar(state); state.observer?.disconnect(); });
             fieldStates.clear();
+            fieldRows.length = 0;
+            $(window).off('resize.cardFields');
+            $(document).off('click.cardFieldOptions');
             const owner = ownsCard();
             if (owner) { $('#reportCard').hide(); $('#deleteCard, #import-btn').show(); }
             // Defer the standalone draft warning until job/energy status is known.
@@ -946,10 +989,10 @@ $(function() {
             const $ul = $(".nacc").empty();
             $('#loading').hide();
             $('.menu .light').removeClass('arrow').addClass('square');
-            cardJson.data.forEach((section, index) => {
-                $ul.append($("<li>").append($("<div>").append(renderSection(section, index, comparedJson, owner))));
+            cardJson.data.filter(section => section.name !== 'history' && Array.isArray(section.value)).forEach((section, index) => {
+                $ul.append($("<li class='detail-section'>").append($("<div>").append(renderSection(section, index, comparedJson, owner))));
             });
-            renderSummary();
+            renderDerivedViews();
             if (!$('.menu .light.arrow').length && owner) $('#modal-autocomplete-screen').css('display', 'flex');
             document.querySelectorAll('pre').forEach(block => {
                 if (typeof hljs !== 'undefined') hljs.highlightElement(block);
@@ -960,29 +1003,44 @@ $(function() {
             initMediumEditor();
             initTableControls();
             fieldStates.forEach(state => { setEditing(state, false); state.baseline = readField(state); });
-            $('#simple-view').trigger('click');
+            showView(activeView);
+            updateDirtyUI();
             if (token && pollRefinement) _renderWhileRefine();
         } catch (error) {
             $('#loading').hide();
-            error_message(error?.responseJSON?.error || "Could not load the model card.");
+            error_message(error?.responseJSON?.error || error?.message || "Could not load the model card.");
         }
     }
 
-    function renderSummary() {
-        const $li = $("<li>").attr('id', 'simpleSection');
-        if (summaryJson?.data) {
-            // The Summary has no section headings: show all short fields first,
-            // across its source sections, while retaining each field's save identity.
-            const $summary = $('<section class="summary-fields">');
-            summaryJson.data.forEach((section, index) => {
-                const $section = renderSection(section, index, comparedJsonSimple, ownsCard(), true, 'summary');
-                $summary.append($section.children('.field'));
-            });
-            if (!$summary.children('.field').length) $summary.append($('<p>').text('No data provided.'));
-            orderFields($summary);
-            $li.append($('<div>').append($summary));
-        } else $li.append($("<section>").text("Summary is not available."));
-        $(".nacc").append($li);
+    function renderDerivedViews() {
+        const $summary = $('<section class="summary-fields">')
+            .append($('<p class="no-view-fields">').text('No summary fields in the schema.'));
+        $(".nacc").append($('<li id="simpleSection">').append($('<div>').append($summary)));
+
+        const $eu = $('<div class="ai-act-fields">');
+        const $disclaimer = $('<p class="ai-act-source">').text(
+            'Technical information related to the elements of AI Act Annex IV. Compliance with the legislation requires properly filling and checking this information, and performing follow-up steps, as described '
+        ).append(
+            $('<a>', {href: 'https://www.regulation-ai.eu/en/technical-documentation/#eu-declaration-of-conformity-art-47', target: '_blank', rel: 'noopener noreferrer'}).text('here'),
+            document.createTextNode('. This service and its users assume no responsibility for information correctness or completeness, and no responsibility for availability or immutability. This page is provided in an assistive capacity, at most indicating an upper bound to the information filled, for example to understand how far away certain systems are from AI Act compliance.')
+        );
+        $eu.append($disclaimer);
+        const groups = new Map(AI_ACT_QUESTIONS.map((question, i) => [i + 1, question]));
+        // Future schema additions remain visible rather than silently disappearing.
+        fieldRows.forEach(({source}) => {
+            const group = Number(source.ai_act_element);
+            if (Number.isInteger(group) && group !== 0 && !groups.has(group))
+                groups.set(group, ['Additional documentation', 'Fields classified by the model card schema.']);
+        });
+        for (const [group, question] of groups) {
+            const $questionHeading = $('<div class="ai-act-question-heading">').append(
+                $('<h2>').text(group + '. ' + question[0]),
+                $('<p class="ai-act-question-description">').text(question[1])
+            );
+            $eu.append($('<section class="ai-act-question">').attr('data-ai-element', group)
+                .append($questionHeading, $('<p class="no-view-fields">').text('No fields mapped to this question.')));
+        }
+        $(".nacc").append($('<li id="aiActSection">').append($eu));
     }
     normalRender();
     function _renderWhileRefine(){
@@ -1009,14 +1067,14 @@ $(function() {
             fieldStates.clear();
             $('.field-actions').hide();
             updateDirtyUI();
-            $('.contents .nacc > li:not(#simpleSection)').each(function () {
+            $('.contents .nacc > li.detail-section').each(function () {
                 const $section = $(this);
                 const section = normalize($section.find('h2').first().text());
                 const fields = new Map();
                 pending.set(section, fields);
                 $section.find('.field').each(function () {
                     const $field = $(this);
-                    const field = normalize($field.find('.field-name').first().text());
+                    const field = normalize($field.attr('data-name'));
                     const $pane = $field.children('.field-editor-pane');
                     const $value = $field.find('.field-value:not(.comparison), .autocomplete-wrapper').first();
                     const $loader = $('<span class="fieldLoader refine-field-loader" role="status" aria-label="Refining field">').append(dots());
@@ -1113,10 +1171,8 @@ $(function() {
                             classifyLongField($field, value, base?.value);
                             pendingFields.delete(field);
                         }
-                        const $section = $('.contents .nacc > li:not(#simpleSection) section').filter(function () {
-                            return normalize($(this).find('h2').first().text()) === section;
-                        });
-                        $section.each(function () { orderFields($(this)); });
+                        // Rows may currently belong to Summary or EU Focus.
+                        new Set(fieldRows.map(entry => entry.$row.parent()[0])).forEach(parent => orderFields($(parent)));
                     }
                     updateProgress();
                 },
@@ -1215,9 +1271,9 @@ $(function() {
 $('.contents').on('click', '.refine-field', async function () {
     const container = $(this).parent();
 
-    const section_name = $('.menu').find('.active span:eq(1)').text().trim().toLowerCase();
-    const field_name = container.find('.field-info .field-name').text().trim().toLowerCase();
-    const field_value_el = container.find('.field-value');
+    const entry = fieldRows.find(item => item.$row[0] === $(this).closest('.field')[0]);
+    if (!entry || saving || importing || refining) return;
+    const field_value_el = entry.$row.find('.field-value:not(.comparison)').first();
 
     const field_value = field_value_el.text().trim().toLowerCase();
     const assistant = 'agent';
@@ -1295,8 +1351,8 @@ $('.contents').on('click', '.refine-field', async function () {
 
     // Per-field edit states; the server's whole-card PUT receives only the
     // selected draft changes overlaid on the last successfully saved snapshot.
-    function registerField($row, $controls, source, draft, sectionName, dataset) {
-        const state = {$row, $controls, source, draft, sectionName, dataset, editing: false};
+    function registerField($row, $controls, source, draft, sectionName) {
+        const state = {$row, $controls, source, draft, sectionName, editing: false};
         const $actions = $('<div class="field-actions">');
         state.$edit = $('<button type="button" class="field-edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit</button>');
         state.$save = $('<button type="button" class="field-save" hidden><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save</button>');
@@ -1379,11 +1435,11 @@ $('.contents').on('click', '.refine-field', async function () {
         syncFieldActions(state);
     }
 
-    function resetField(state) {
-        const {$controls, source, draft} = state;
-        const value = String(source.value ?? '');
+    function writeField(state, raw) {
+        const {$controls, draft} = state;
+        const value = String(raw ?? '');
         draft.value = value;
-        if (draft.type.startsWith('list:')) $controls.find('input').val(value).trigger('input');
+        if (draft.type.startsWith('list:')) $controls.find('input').val(value);
         else if (draft.type === 'date') $controls.first().val(value);
         else if (draft.type.startsWith('unit')) {
             const config = JSON.parse(draft.type.replace('unit:', ''));
@@ -1392,10 +1448,16 @@ $('.contents').on('click', '.refine-field', async function () {
             $controls.first().empty().append(document.createTextNode(match[1] || (isMissingFieldValue(value) ? '' : '0')), $('<span class="unit" contenteditable="false">').css('position','absolute').text(unit));
             $controls.filter('select').val(unit);
         } else $controls.first().html(markdownToHtml(value));
+    }
+
+    function resetField(state, refresh = true) {
+        setEditing(state, false);
+        writeField(state, state.source.value);
         state.baseline = readField(state);
         state.$error.prop('hidden', true).empty();
-        setEditing(state, false);
-        updateDirtyUI();
+        syncMissingDisplay(state);
+        updateFieldComparison(state);
+        if (refresh) updateDirtyUI();
     }
 
     function isDirty(state) { return state.editing && readField(state) !== state.baseline; }
@@ -1408,25 +1470,29 @@ $('.contents').on('click', '.refine-field', async function () {
         state.$save.add(state.$cancel).prop('hidden', !dirty);
     }
     function updateDirtyUI() {
-        for (const state of fieldStates) syncFieldActions(state);
+        for (const state of fieldStates) { syncFieldActions(state); if (!saving) updateFieldComparison(state); }
         const count = dirtyFields().length;
         $('#save-all-label').text(`Save all (${count} ${count === 1 ? 'field' : 'fields'})`);
         $('#saveJson').attr({'data-dirty-count': count, 'aria-label': $('#save-all-label').text(), title: $('#save-all-label').text()}).toggle(count > 0).prop('disabled', saving);
     }
 
     function updateFieldComparison(state) {
-        const compared = state.dataset === 'summary' ? comparedJsonSimple : comparedJson;
+        const compared = comparedJson;
         const base = compared?.data?.find(section => section.name === state.sectionName)?.value?.find(field => field.name === state.source.name);
+        const value = isDirty(state) ? readField(state) : state.source.value;
+        if (state.lastComparisonValue === value) return;
+        state.lastComparisonValue = value;
         state.$row.children('.comparison').remove();
-        if (base && base.value !== state.source.value) {
+        if (base && base.value !== value) {
             state.$row.append($('<span class="field-name comparison">').text(`${compared.message || compared.title || 'Compared version'}${compared.creator ? ' by ' + compared.creator : ''}`),
                 $('<span class="field-value comparison">').html(displayFieldHtml(base.value)));
         }
+        classifyLongField(state.$row, value, base?.value);
     }
 
     function updateMenuStatus() {
         $('.menu .light').removeClass('arrow').addClass('square');
-        cardJson.data.forEach((section, index) => {
+        cardJson.data.filter(section => section.name !== 'history' && Array.isArray(section.value)).forEach((section, index) => {
             if (section.value.some(field => !isMissingFieldValue(field.value))) {
                 $('.menu > div').eq(index).find('.light').removeClass('square').addClass('arrow');
             }
@@ -1434,63 +1500,59 @@ $('.contents').on('click', '.refine-field', async function () {
     }
 
     async function saveFields(states) {
-        if (saving || refining || importing) return false;
-        if (!ownsCard()) return false;
-        const changes = states.filter(isDirty).map(state => ({state, value: readField(state)}));
+        if (saving || refining || importing || !ownsCard()) return false;
+        const changes = [...new Set(states)].filter(isDirty).map(state => ({state, value: readField(state)}));
         if (!changes.length) { states.forEach(state => setEditing(state, false)); updateDirtyUI(); return true; }
-        saving = true;
-        // Freeze all editing controls during a request so a newer draft cannot be lost.
+        const changed = new Set(changes.map(item => item.state));
         const open = [...fieldStates].filter(state => state.editing);
+        const unsavedOthers = new Set(open.filter(state => !changed.has(state) && isDirty(state)));
+        const payload = JSON.parse(JSON.stringify(cardJson.data.filter(section => section.name !== 'history')));
+        saving = true;
         open.forEach(state => setEditing(state, false));
-        $('.field-actions button, #saveJson, #unsaved-discard, #unsaved-cancel').prop('disabled', true);
-        let succeeded = true;
+        $('.field-actions button, #saveJson, #unsaved-save, #unsaved-discard, #unsaved-cancel').prop('disabled', true);
+        let succeeded = false;
         try {
-            for (const dataset of ['details', 'summary']) {
-                const batch = changes.filter(change => change.state.dataset === dataset);
-                if (!batch.length) continue;
-                const model = dataset === 'details' ? cardJson : summaryJson;
-                const payload = JSON.parse(JSON.stringify(model.data.filter(section => section.name !== 'history')));
-                for (const {state, value} of batch) {
-                    const field = payload.find(section => section.name === state.sectionName)?.value.find(field => field.name === state.source.name);
-                    if (!field) throw new Error('Field no longer exists in the saved card.');
-                    field.value = value;
-                }
-                // Summary PUT follows the existing GET /card/simple/:id route.
-                // Backend support for this method is not present in the supplied files.
-                const url = dataset === 'details' ? `/transparency/card/${id}` : `/transparency/card/simple/${id}`;
-                const response = await $.ajax({url, method: 'PUT', contentType: 'application/json', headers: {'Authorization': 'Bearer ' + token}, data: JSON.stringify(payload)});
-                for (const {state, value} of batch) {
-                    state.source.value = value;
-                    state.draft.value = value;
-                    state.baseline = readField(state);
-                    syncMissingDisplay(state);
-                    updateFieldComparison(state);
-                    const comparison = (dataset === 'summary' ? comparedJsonSimple : comparedJson)?.data
-                        ?.find(section => section.name === state.sectionName)?.value?.find(field => field.name === state.source.name);
-                    classifyLongField(state.$row, value, comparison?.value);
-                    state.$error.prop('hidden', true).empty();
-                    const i = open.indexOf(state); if (i !== -1) open.splice(i, 1);
-                }
-                if (dataset === 'details') {
-                    if (response && typeof response === 'object') {
-                        for (const key of ['title','message','description','creator','quality','energy','history']) if (response[key] !== undefined) cardJson[key] = response[key];
-                        updateHeader(cardJson);
-                    }
-                    updateMenuStatus();
-                }
+            for (const {state, value} of changes) {
+                const field = payload.find(section => section.name === state.sectionName)?.value.find(field => field.name === state.source.name);
+                if (!field) throw new Error('Field no longer exists in the saved card.');
+                field.value = value;
             }
+            // One canonical payload for edits made in any view.
+            const response = await $.ajax({url: `/transparency/card/${encodeURIComponent(id)}`, method: 'PUT', contentType: 'application/json',
+                headers: {Authorization: 'Bearer ' + token}, data: JSON.stringify(payload)});
+            const savedData = Array.isArray(response?.data) ? response.data : payload;
+            for (const state of fieldStates) {
+                const saved = savedData.find(section => section.name === state.sectionName)?.value?.find(field => field.name === state.source.name);
+                if (!saved) continue;
+                state.source.value = saved.value;
+                if (!unsavedOthers.has(state)) {
+                    // Honor the server's normalized/validated value, not just the submitted string.
+                    writeField(state, saved.value);
+                    state.baseline = readField(state);
+                }
+                syncMissingDisplay(state);
+                state.lastComparisonValue = undefined;
+                if (changed.has(state)) state.$error.prop('hidden', true).empty();
+                const base = comparedJson?.data?.find(section => section.name === state.sectionName)?.value?.find(field => field.name === state.source.name);
+                classifyLongField(state.$row, unsavedOthers.has(state) ? readField(state) : saved.value, base?.value);
+            }
+            if (response && typeof response === 'object') {
+                for (const key of ['title','message','description','creator','quality','aiact','energy','history'])
+                    if (response[key] !== undefined) cardJson[key] = response[key];
+                updateHeader(cardJson);
+            }
+            updateMenuStatus();
+            succeeded = true;
         } catch (error) {
-            succeeded = false;
             const message = error?.responseJSON?.error || error?.message || 'Could not save changes. Your edits have been retained.';
-            changes.filter(({state}) => open.includes(state)).forEach(({state}) => state.$error.text(message).prop('hidden', false));
+            changes.forEach(({state}) => state.$error.text(message).prop('hidden', false));
             if ($('#unsaved-screen').is(':visible')) $('#unsaved-error').text(message).prop('hidden', false);
             else error_message(message);
         } finally {
             saving = false;
-            const sections = new Set(changes.map(({state}) => state.$row.parent()[0]));
-            sections.forEach(section => orderFields($(section)));
-            open.forEach(state => setEditing(state, true));
-            $('.field-actions button, #saveJson, #unsaved-discard, #unsaved-cancel').prop('disabled', false);
+            open.filter(state => !succeeded || !changed.has(state)).forEach(state => setEditing(state, true));
+            new Set(fieldRows.map(entry => entry.$row.parent()[0])).forEach(section => orderFields($(section)));
+            $('.field-actions button, #saveJson, #unsaved-save, #unsaved-discard, #unsaved-cancel').prop('disabled', false);
             updateDirtyUI();
         }
         return succeeded;
@@ -1498,22 +1560,12 @@ $('.contents').on('click', '.refine-field', async function () {
 
     $('#saveJson').on('click', () => saveFields(dirtyFields()));
 
-    function openUnsaved(action, viewChange = false) {
+    function openUnsaved(action) {
         pendingAction = action;
-        $('#unsaved-message').text(viewChange
-            ? 'You have unsaved edits. Discard them and switch views, or cancel to keep editing.'
-            : 'You have unsaved edits. Keep editing to save them, or discard them and continue.');
-        $('#unsaved-cancel').text(viewChange ? 'Cancel' : 'Keep editing');
-        $('#unsaved-discard').prop('hidden', false);
+        $('#unsaved-message').text('Save your edits, discard them and continue, or keep editing.');
         $('#unsaved-error').prop('hidden', true).empty();
         $('#unsaved-screen').css('display', 'flex');
         $('#unsaved-cancel').trigger('focus');
-    }
-    function allowViewChange(target) {
-        if (replayingAction || !hasUnsaved()) return true;
-        if (saving || $(target).hasClass('active')) return false;
-        openUnsaved(() => $(target).trigger('click'), true);
-        return false;
     }
     function closeUnsaved() {
         $('#unsaved-screen').hide();
@@ -1529,8 +1581,12 @@ $('.contents').on('click', '.refine-field', async function () {
     $('#unsaved-cancel').on('click', () => { if (!saving) closeUnsaved(); });
     $('#unsaved-discard').on('click', () => {
         if (saving) return;
-        [...fieldStates].filter(state => state.editing).forEach(resetField);
+        [...fieldStates].filter(state => state.editing).forEach(state => resetField(state, false));
+        updateDirtyUI();
         continueAction();
+    });
+    $('#unsaved-save').on('click', async () => {
+        if (!saving && await saveFields(dirtyFields())) continueAction();
     });
     $('#unsaved-screen').on('click', e => e.stopPropagation());
     document.addEventListener('keydown', e => {
@@ -1541,7 +1597,7 @@ $('.contents').on('click', '.refine-field', async function () {
     }, true);
     document.addEventListener('click', e => {
         if (replayingAction || !hasUnsaved()) return;
-        const target = e.target.closest?.('a[href], #account-btn, #cardClone, #deleteCard, #confirm-delete-btn, .modal_refine, .modal_autocomplete, #modal_refine, #modal_autocomplete, #modal-refine-screen .card-button, #modal-autocomplete-screen .card-button, #import-local-card');
+        const target = e.target.closest?.('a[href], #account-btn, #cardClone, #modal-refine-screen .card-button');
         if (!target) return;
         if (target.matches('a[href]')) {
             const href = target.getAttribute('href');
@@ -1610,6 +1666,7 @@ $('.contents').on('click', '.refine-field', async function () {
     });
 
     $("#cardClone").click(function () {
+        if (saving || refining || importing) return;
         if(!token) {
             error_message("You must be logged in to clone a card. Either your session expired or the service temporarily became unavailable, and you need to log in again.");
             return;
@@ -1699,7 +1756,8 @@ $('.contents').on('click', '.refine-field', async function () {
     $("#reportCard").click(function () {$('#report-confirm-screen').css('display', 'flex');});
     $(".delete-confirm-screen").not("#unsaved-screen").click(function (e) { if ($(e.target).is(this)) $(this).hide(); });
     $('#confirm-delete-btn').on('click', function () {
-        if (deleting || this.disabled) return;
+        if (deleting || this.disabled || saving || refining || importing) return;
+        if (hasUnsaved()) { $('#delete-history-status').text('Save or cancel your edits before deleting.'); return; }
         deleting = true;
         const parentId = deleteParentId;
         $('#confirm-delete-btn').prop('disabled', true);
@@ -1761,93 +1819,28 @@ $('.contents').on('click', '.refine-field', async function () {
             const sourceMode = importMode;
             const sourcePayload = sourceMode === 'url' ? $('#card-url').val() : uploaded_file;
             if (!sourcePayload || !String(sourcePayload).trim()) { $('#import-error').text('Provide a source before importing.').show(); return; }
-            $("#saveJson").find('.btn-confirmation').fadeOut();
+            if (hasUnsaved()) { $('#import-error').text('Save or cancel your edits before importing.').show(); return; }
+            importing = true;
+            syncDraftPanel();
             $.ajax({
-                url: "/transparency/card/" + id,
-                method: "PUT",
+                url: "/transparency/assistant/" + assistant + '/complete/' + id,
+                method: "POST",
                 contentType: "application/json",
                 dataType: "json",
-                data: JSON.stringify(cardJson.data.filter(section => section.name !== "history")),
-                headers: {"Authorization": "Bearer " + token},
-                success: function (response) {
-                    $('.menu').find('div').find('.light').removeClass('arrow');
-                    $('.menu').find('div').find('.light').addClass('square');
-
-                    ["overview", "use", "training", "evaluation", "performance", "safety"].forEach((sectionName, index) => {
-                        let section = cardJson.data.filter(section => section.name !== "history").find(s => s.name === sectionName);
-                        let hasValue = false;
-
-                        if (section && section.value) {
-                            for (let field of section.value) {
-                                if (!isMissingFieldValue(field.value)) {
-                                    hasValue = true;
-                                    $('.menu').find('div').eq(index).find('.light').removeClass('square');
-                                    $('.menu').find('div').eq(index).find('.light').addClass('arrow');
-                                    break; // stop at first non-empty
-                                }
-                            }
-                        }
-                    });
-
-                    if (sourceMode === 'url') {
-
-                        $.ajax({
-                            url: "/transparency/assistant/" + assistant + '/complete/' + id,
-                            method: "POST",
-                            contentType: "application/json",
-                            dataType: "json",
-                            headers: { "Authorization": "Bearer " + token},
-                            data: JSON.stringify({
-                                type: "url",
-                                payload: sourcePayload
-                            }),
-                            success: function (response) {
-                                recordOperation('import');
-                                importing = true;
-                                $('#flash-container .refinement-energy-message').remove();
-                                $('#agent-info').text('Importing information from the source…').addClass('active');
-                                syncDraftPanel();
-                                $('#modal-autocomplete-screen').hide();
-                                interval = setInterval(function () {checkLocked(interval);}, 300);
-                            },
-                            error: function (xhr, status, error) {
-                                $('#modal-autocomplete-screen').hide();
-                                error_handler(xhr, status, error);
-                            }
-                        });
-                    } else {
-                        $.ajax({
-                            url: "/transparency/assistant/" + assistant + '/complete/' + id,
-                            method: "POST",
-                            headers: {
-                                "Authorization": "Bearer " + token
-                            },
-                            data: JSON.stringify({
-                                type: "html",
-                                payload: sourcePayload
-                            }),
-                            dataType: "json",
-                            contentType: "application/json",
-                            success: function (response) {
-                                recordOperation('import');
-                                importing = true;
-                                $('#flash-container .refinement-energy-message').remove();
-                                $('#agent-info').text('Importing information from the source…').addClass('active');
-                                syncDraftPanel();
-                                $('#modal-autocomplete-screen').hide();
-                                interval = setInterval(function () {checkLocked(interval);}, 300);
-                                //alert(response)
-                            },
-                            error: function (xhr, status, error) {
-                                $('#modal-autocomplete-screen').hide();
-                                error_handler(xhr, status, error);
-                            }
-                        });
-                    }
+                headers: {Authorization: "Bearer " + token},
+                data: JSON.stringify({type: sourceMode === 'url' ? 'url' : 'html', payload: sourcePayload}),
+                success: function () {
+                    recordOperation('import');
+                    $('#flash-container .refinement-energy-message').remove();
+                    $('#agent-info').text('Importing information from the source…').addClass('active');
+                    syncDraftPanel();
+                    $('#modal-autocomplete-screen').hide();
+                    interval = setInterval(function () { checkLocked(interval); }, 300);
                 },
                 error: function (xhr, status, error) {
-                    $('#modal-autocomplete-screen').hide();
-                    error_handler(xhr, status, error);
+                    importing = false;
+                    syncDraftPanel();
+                    $('#import-error').text(xhr.responseJSON?.error || error || 'Import failed.').show();
                 }
             });
         }
@@ -1857,7 +1850,7 @@ $('.contents').on('click', '.refine-field', async function () {
         const imported = kind === 'import' || kind === 'card-import';
         let text;
         if (imported) {
-            const countText = kind === 'card-import' && Number.isInteger(count) ? ` (${count} ${count === 1 ? 'field' : 'fields'} filled)` : '';
+            const countText = '';
             text = `The model card was imported${countText} using a deterministic tool. Information is transferred from the source without generating new facts. Formatting may differ from the source, or content may be split across multiple fields.`;
         } else if (kind === 'refine') {
             text = 'The model card was refined using an AI agent.';

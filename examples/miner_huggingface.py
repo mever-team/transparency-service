@@ -1,5 +1,5 @@
-NEW_MODELS_LIMIT = 5000  # 0 disables Hugging Face discovery.
-UPDATE_EXISTING = False
+NEW_MODELS_LIMIT = 0  # 0 disables Hugging Face discovery.
+UPDATE_EXISTING = True
 ADD_RELATIONS = True
 REMOVE_FAMILIES = False  # Delete existing family cards before rebuilding.
 
@@ -216,8 +216,9 @@ def create_card(local_card):
 def load_registry():
     models = {}
     families = {}
+    home_to_id = {}
     # This snapshot is taken before importing anything new.
-    for entry in tqdm(conn.owned_cards(), desc="Loading registry"):
+    for entry in tqdm(list(conn.owned_cards()), desc="Loading registry"):
         card_id = entry["id"]
         card = conn.attach(card_id)
         overview = card.data["overview"]
@@ -226,7 +227,7 @@ def load_registry():
 
         # Only explicit family versions are eligible for removal.
         if REMOVE_FAMILIES and is_family(card):
-            api("DELETE", f"/card/{card_id}")
+            conn.remove(card_id)
             logger.info(f"Removed model family {name} ({card_id})")
             continue
 
@@ -237,19 +238,25 @@ def load_registry():
                 continue
             families[family_key] = card_id
         else:
+            if known_value(home):
+                if home in home_to_id:
+                    conn.remove(card_id)
+                    logger.info(
+                        f"Removed duplicate {card_id}: {home} "
+                        f"(retained {home_to_id[home]})"
+                    )
+                    continue
+                home_to_id[home] = card_id
             models[card_id] = {"name": name, "home": home}
 
     logger.info(f"Registered {len(models)} models and {len(families)} families")
-    return models, families
+    return models, families, home_to_id
 
 
-def update_existing_models(models):
+def update_existing_models(models, home_to_id):
     completions = []
     qualities = []
-    for card_id, metadata in tqdm(list(models.items()), desc="Updating models"):
-        home = metadata["home"]
-        if not home or home.casefold() in ("n/a", "unknown"):
-            continue
+    for home, card_id in tqdm(list(home_to_id.items()), desc="Updating models"):
         try:
             card = conn.attach(card_id)
             local_card, completion = retrieve_model(home)
@@ -279,43 +286,32 @@ def update_existing_models(models):
             logger.warn(f"Could not update card {card_id}: {e}")
 
 
-def discover_models(models):
-    registered_ids = {
-        model_id.casefold()
-        for metadata in models.values()
-        if (model_id := hf_model_id(metadata["home"]))
-    }
-    legacy_names = {
-        metadata["name"].casefold()
-        for metadata in models.values()
-        if not hf_model_id(metadata["home"])
-    }
+def discover_models(models, home_to_id):
     discovered = fetch_top_hf_models(NEW_MODELS_LIMIT)
-    missing_models = [
-        model_id for model_id in discovered
-        if model_id.casefold() not in registered_ids
-        and model_id.split("/")[-1].casefold() not in legacy_names
+    missing_homes = [
+        f"https://huggingface.co/{model_id}"
+        for model_id in discovered
+        if f"https://huggingface.co/{model_id}" not in home_to_id
     ]
-    logger.info(f"Found {len(missing_models)} new models")
+    logger.info(f"Found {len(missing_homes)} new models")
 
-    for model_id in tqdm(missing_models, desc="Importing models"):
-        if model_id.casefold() in registered_ids:
+    for home in tqdm(missing_homes, desc="Importing models"):
+        if home in home_to_id:
             continue
         try:
-            home = f"https://huggingface.co/{model_id}"
             local_card, _ = retrieve_model(home)
             quality = local_card.quality()
             if quality < 0.3 or not local_card.data["overview"]["name"].get():
                 local_card.data["overview"]["version"].set("")
-                logger.warn(f"Importing {model_id} as draft (quality {quality:.3f})")
+                logger.warn(f"Importing {home} as draft (quality {quality:.3f})")
             card_id = create_card(local_card)
+            home_to_id[home] = card_id
             models[card_id] = {
                 "name": str(local_card.data["overview"]["name"].get() or ""),
                 "home": home,
             }
-            registered_ids.add(model_id.casefold())
         except Exception as e:
-            logger.warn(f"Could not import {model_id}: {e}")
+            logger.warn(f"Could not import {home}: {e}")
 
 
 def ensure_family(name, members, families, relation_cache, base_models):
@@ -555,10 +551,9 @@ def main():
     global conn, matcher
     if NEW_MODELS_LIMIT < 0:
         raise ValueError("NEW_MODELS_LIMIT must be nonnegative.")
-    if not (NEW_MODELS_LIMIT or UPDATE_EXISTING or ADD_RELATIONS or REMOVE_FAMILIES):
-        return
 
     conn = aic.connect(BASE_URL, username=USERNAME, password=PASSWORD)
+    models, families, home_to_id = load_registry()
     if NEW_MODELS_LIMIT or UPDATE_EXISTING:
         matcher = SemanticMatcher(
             "sentence-transformers/all-mpnet-base-v2",
@@ -570,12 +565,11 @@ def main():
         matcher.start(logger=logger)
         matcher._wait_until_ready()
 
-    models, families = load_registry()
     if UPDATE_EXISTING:
-        update_existing_models(models)
+        update_existing_models(models, home_to_id)
     if NEW_MODELS_LIMIT:
         try:
-            discover_models(models)
+            discover_models(models, home_to_id)
         except requests.RequestException as e:
             logger.warn(f"Hugging Face discovery failed: {e}")
     if ADD_RELATIONS:
@@ -586,4 +580,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

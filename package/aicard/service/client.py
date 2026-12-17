@@ -62,16 +62,25 @@ class Client():
         new_card.data.assign(prototype.data)
         return new_card
 
+    def remove(self, card_id: int):
+        response = self.delete(f"/transparency/card/{card_id}")
+        if response.status_code != 204:
+            self.logger.fatal(f"Card deletion failed: {response.status_code} {response.text}")
+
     def get(self, path: str, **kwargs):
+        assert isinstance(path, str)
         return self.session.get(f"{self.url}{path}", **kwargs)
 
     def post(self, path: str, json=None, **kwargs):
+        assert isinstance(path, str)
         return self.session.post(f"{self.url}{path}", json=json, **kwargs)
 
     def delete(self, path: str, **kwargs):
+        assert isinstance(path, str), "delete cards with the remove method"
         return self.session.delete(f"{self.url}{path}", **kwargs)
 
     def put(self, path: str, json=None, **kwargs):
+        assert isinstance(path, str)
         return self.session.put(f"{self.url}{path}", json=json, **kwargs)
 
 

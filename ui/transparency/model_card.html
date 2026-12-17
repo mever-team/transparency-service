@@ -170,6 +170,7 @@
                 <nav class="card-sidebar" aria-label="Model card navigation">
                     <div class="card_view">
                         <div role="button" tabindex="0" class="active" id="simple-view"><span>Summary</span></div>
+                        <div role="button" tabindex="0" id="aicard-view"><span>EU Focus</span><span id="aiact-info"></span></div>
                         <div role="button" tabindex="0" id="technical-view"><span>Details</span><span id="details-info"></span></div>
                     </div>
                 <div class="menu">
@@ -282,10 +283,11 @@
 <div id="unsaved-screen" class="delete-confirm-screen" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="unsaved-title">
     <div class="delete-confirm-content">
         <h2 id="unsaved-title">Unsaved changes</h2>
-        <p id="unsaved-message">You have unsaved edits. Keep editing to save them, or discard them and continue.</p>
+        <p id="unsaved-message">Save your edits, discard them and continue, or keep editing.</p>
         <p id="unsaved-error" role="alert" hidden></p>
         <div class="buttons">
             <button type="button" id="unsaved-cancel">Keep editing</button>
+            <button type="button" id="unsaved-save">Save and continue</button>
             <button type="button" id="unsaved-discard">Discard changes</button>
         </div>
     </div>
@@ -321,3 +323,4 @@
 <script src="js/card/eval_adapter.js"></script>
 </body>
 </html>
+

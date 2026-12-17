@@ -253,13 +253,21 @@ $(function () {
     }
     function renderCard(it, query) {
         const percent = Math.max(0, Math.min(100, Math.round(Number(it.quality)*100) || 0));
+        const aiact = Math.max(0, Math.min(100, Math.round(Number(it.aiact)*100) || 0));
         const energy = Math.max(0, Math.min(200, parseFloat(it.energy) || 0));
         const scoreColor = v => v > 70 ? 'var(--green-primary)' : v > 40 ? 'var(--yellow-primary)' : '#F87F76';
         const type = String(it.type || it.task || '').toLowerCase();
+
         return Mustache.render(cardTemplate, {
-            id:it.id, name:highlightName(it.name,query), percent, dashOffset:100-percent, qualityColor:scoreColor(percent),
-            description:it.description || '', energy, hasEnergy:energy!==0, energyDashOffset:energy/2, energyColor:scoreColor(100-energy/2),
-            isDraft:!it.desc, versionText:it.desc || '', creatorText:it.creator || '', hasType:!!type, type, task:String(it.task || '').toLowerCase()
+            id:it.id, name:highlightName(it.name,query),
+            percent, dashOffset:100-percent, qualityColor:scoreColor(percent),
+            aiact, aiactDashOffset:100-aiact, aiactColor:scoreColor(aiact),
+            description:it.description || '',
+            energy, hasEnergy:energy!==0,
+            energyDashOffset:energy/2, energyColor:scoreColor(100-energy/2),
+            isDraft:!it.desc, versionText:it.desc || '',
+            creatorText:it.creator || '',
+            hasType:!!type, type, task:String(it.task || '').toLowerCase()
         });
     }
     function renderPagination(total, count) {

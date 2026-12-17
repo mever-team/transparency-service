@@ -133,14 +133,15 @@ class UserDB:
         # create model card table
         prototype = ModelCard()
         col_names = list(prototype.data.flatten().keys())
-        assert "user" not in col_names and "id" not in col_names and "desc" not in col_names and "timestamp" not in col_names and "quality" not in col_names and "report_count" not in col_names, \
-            "The ModelCard schema cannot be defined to include id, user, desc, timestamp, quality, or report_count fields at the top level, since these are externally managed by the service database"
+        assert "user" not in col_names and "id" not in col_names and "desc" not in col_names and "timestamp" not in col_names and "quality" not in col_names and "aiact" not in col_names and "report_count" not in col_names, \
+            "The ModelCard schema cannot be defined to include id, user, desc, timestamp, quality, aiact, or report_count fields at the top level, since these are externally managed by the service database"
         col_defs = ",\n    ".join([f'"{col}" TEXT' for col in col_names])
         create_cards_table = f'''CREATE TABLE IF NOT EXISTS cards (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user TEXT NOT NULL,
             desc TEXT NOT NULL,
             quality DOUBLE,
+            aiact DOUBLE,
             timestamp INT,
             report_count INTEGER NOT NULL DEFAULT 0,
             {col_defs},
@@ -152,6 +153,8 @@ class UserDB:
         existing_cols = {row[1] for row in conn.execute("PRAGMA table_info(cards)").fetchall()}
         if "quality" not in existing_cols:
             conn.execute("ALTER TABLE cards ADD COLUMN quality DOUBLE")
+        if "aiact" not in existing_cols:
+            conn.execute("ALTER TABLE cards ADD COLUMN aiact DOUBLE")
         if "timestamp" not in existing_cols:
             conn.execute("ALTER TABLE cards ADD COLUMN timestamp INTEGER")
 
@@ -231,7 +234,7 @@ class UserDB:
         """)
 
         # automatic migration if needed
-        expected_columns = ['id', 'user', 'desc', 'quality', 'timestamp', 'report_count'] + col_names
+        expected_columns = ['id', 'user', 'desc', 'quality', 'aiact', 'timestamp', 'report_count'] + col_names
         cursor = conn.execute("PRAGMA table_info(cards)")
         existing_columns = [row[1] for row in cursor.fetchall()]
 
@@ -307,6 +310,28 @@ class UserDB:
         conn.commit()
         atexit.register(conn.close)
         self.conn = conn
+
+        # recalculate stuff after important migrations
+        if "quality" not in existing_cols or "aiact" not in existing_cols:
+            logger.info("Recalculating model card scores after migration...")
+            cursor = conn.execute("SELECT * FROM cards")
+            columns = [col[0] for col in cursor.description]
+            rows = cursor.fetchall()
+            cursor.close()
+            for row in rows:
+                flattened = dict(zip(columns, row))
+                card_id = flattened.pop("id")
+                flattened.pop("user", None)
+                card = ModelCard()
+                card.data.assign_flattened(flattened)
+                conn.execute(
+                    "UPDATE cards SET quality = ?, aiact = ? WHERE id = ?",
+                    (card.quality(), card.aiact(), card_id)
+                )
+            conn.commit()
+            logger.ok(f"Recalculated scores for {len(rows)} model cards.")
+
+
         if root == 'db_pytest':
             self.insert_user("users", "pytest", "", "pytest")
             logger.info("Test run detected. Initializing pytest user.\n * name: pytest\n * password: pytest")

@@ -5,6 +5,8 @@ import rich
 import io
 
 from typing import Union
+
+from jinja2 import environment
 from rich.markdown import Markdown
 from pydantic import BaseModel, create_model
 from pydantic import Field as pydantic_Field
@@ -27,65 +29,88 @@ class ModelCard:
         object.__setattr__(self, "data", DotDict(
             title=ShortText(),
             overview=DotDict(
-                name=ShortText("Name of the model.", is_simple=True),
-                description=LongText("Model introduction, purpose, capabilities, novelty and caveats.", is_refinable=True, is_simple=True),
-                creator=ShortText("Person or organization developed the model.", is_simple=True),
+                name=ShortText("Name of the model.", is_simple=True, ai_act_element=1),
+                description=LongText("Model introduction, purpose, capabilities, novelty and caveats.", is_refinable=True, is_simple=True, ai_act_element=1),
+                creator=ShortText("Person or organization that developed the model.", is_simple=True, ai_act_element=1),
                 date=Date("Model development completion date."),
-                version=ShortText("Version of the model."),
+                version=ShortText("Version identifier of the model.", ai_act_element=1),
                 type=Options(self._type_options,"Model architecture or algorithm type.", is_simple=True),
+                geographic_markets=LongText("Geographic markets.", is_simple=True, is_refinable=True, ai_act_element=1),
                 parameters=Unit("Number of parameters", is_simple=True, units_symbol=['K', 'M', 'B', 'T'], units_name=['Thousand (K)', 'Million (M)', 'Billion (B)', 'Trillion (T)'], format=r'^\d+(?:K|M|B|T)$'),
-                task=Options(self._task_options, "Model task.", is_simple=True),
+                task=Options(self._task_options, "Model task.", is_simple=True, ai_act_element=2),
                 license=ShortText("Licence and intellectual property (IP) information."),
                 home=ShortText("URL hosting the model.", is_simple=True),
-                contact=ShortText("Author contact information.", is_simple=True),
+                contact=ShortText("Author contact information, such as email or address.", ai_act_element=1, is_simple=True),
+                incident_handler=ShortText("Contact point for reporting incidents.", ai_act_element=11, is_simple=True),
                 citation=LongText("How should the model be cited? Typically includes title, author, year, and publisher. May be a formatted citation or bibtex entries like @article.", technical_nature=True),
+                design=LongText("System architecture, data flow diagrams, key design decisions and their rationale.", is_refinable=True, ai_act_element=3),
                 more=LongText("Additional model information not found above.")),
             use=DotDict(
                 use_cases=LongText("Intended use of the model.", is_simple=True, is_refinable=True),
                 oversight=Options(["self-learning/autonomous", "human-in-the-loop", "human-on-the-loop", "human-in-command", "unknown"], "Defines the level of human control over the system."),
                 user_groups=LongText("Intended users, for example categorized by background, role, or expertise.", is_simple=True, is_refinable=True),
                 out_of_scope_use=LongText("Unintended or improper use of the model, for example in scenarios that could degrade its quality.", is_refinable=True),
-                software=LongText("Software requirements and dependencies?"),
-                instructions=LongText("Use instructions.", technical_nature=True),
-                inputs_outputs=LongText("Description of the model's inputs and outputs", technical_nature=True),
-                factors=LongText("Foreseeable salient factors for which model performance may vary.", is_refinable=True),
-                hardware=LongText("Hardware requirements for training and inference."),
+                software=LongText("Software requirements and dependencies.", ai_act_element=2),
+                hardware=LongText("Hardware requirements, for example for training and inference. These may include processor requirements, memory consumption, and operational load examples.", ai_act_element=2),
+                instructions=LongText("Use instructions.", technical_nature=True, ai_act_element=11),
+                interfaces=LongText("APIs and integration points.", technical_nature=True, ai_act_element=13),
+                maintenance=LongText("Maintenance and update requirements, logging obligations for deployers.", technical_nature=True, ai_act_element=11),
+                inputs_outputs=LongText("Description of the model's inputs and outputs formats, and how outputs feed into downstream decisions.", technical_nature=True, ai_act_element=3),
+                factors=LongText("Foreseeable salient factors for which model performance may vary, as well as known constraints.", is_refinable=True, ai_act_element=13),
+                trade_offs=LongText("Trade-offs made, such as accuracy vs. explainability.", ai_act_element=3),
                 more=LongText("Additional information about intended uses not found above.", technical_nature=True)),
             training=DotDict(
-                datasets=LongText("Dataset(s) used during training."),
-                motivation=LongText("Why were training datasets chosen?", is_refinable=True),
+                methodology=LongText("Training methodology overview.", ai_act_element=2),
+                datasets=LongText("Dataset(s) used during training.", ai_act_element=4),
+                sources=LongText("Includes links and citation to data sources, or the data acquisition process and their governance.", technical_nature=True, ai_act_element=4),
+                motivation=LongText("Why were training datasets chosen?", is_refinable=True, ai_act_element=3),
+                properties=LongText("Statistical properties of datasets (size, distribution, coverage).", technical_nature=True),
                 preprocessing=LongText("Data pre-processing for training (tokenizer, data augmentation etc.).", technical_nature=True),
+                bias_mitigation=LongText("Measures taken to detect and address dataset biases."),
                 standards=Options(["none", "ISO","IEEE", "unknown"], "Technical or ethical frameworks used that define best practices for safety, quality, transparency, or risk management."),
                 update=Options(["no", "yes", "unknown"], "Is tge training set up-to-date, of high quality, complete and representative of the environment the system will be deployed in?"),
+                integrity=LongText("Technical measures against model theft, data poisoning, adversarial attacks, prompt injection (for LLM-based systems).",is_simple=True, is_refinable=True, ai_act_element=9),
                 more=LongText("Additional training set information not found above.", technical_nature=True)),
             evaluation=DotDict(
-                datasets=LongText("Dataset(s) used during evaluation."),
-                motivation=LongText("Why were evaluation datasets chosen?", is_refinable=True),
+                datasets=LongText("Dataset(s) used during evaluation and testing.", ai_act_element=4),
+                sources=LongText("Includes links and citation to data sources, or the data acquisition process and their governance.", technical_nature=True, ai_act_element=4),
+                motivation=LongText("Why were evaluation datasets chosen?", is_refinable=True, ai_act_element=3),
                 preprocessing=LongText("Data pre-processing for evaluation (tokenizer, data augmentation etc.).", technical_nature=True),
                 standards=Options(["none", "ISO","IEEE", "unknown"], "Technical or ethical frameworks used that define best practices for safety, quality, transparency, or risk management."),
-                update=Options(["no", "yes", "unknown"], "Is the evaluation set up-to-date, of high quality, complete and representative of the environment the system will be deployed in?"),
+                update=Options(["no", "yes", "unknown"], "Is the evaluation set up-to-date, of high quality, complete and representative of the environment the system will be deployed in?", ai_act_element=6), # evaluate in conjunction of whether there are versions
+                compatibility=Options(["no", "yes", "this is the first version", "unknown"],"Compatibility with earlier versions.", ai_act_element=13),
                 more=LongText("Additional evaluation set information not found above.", technical_nature=True)
             ),
             performance=DotDict(
-                analysis=LongText("Analysis and explanation of performance results.", is_refinable=True),
+                analysis=LongText("Contains evaluation results with respect to model performance. Also lists performance metrics used, such as accuracy, precision, recall, F1, AUC, or fairness metrics.", is_refinable=True, ai_act_element=8),
                 metrics=LongText("Benchmark results for any performance metrics.", technical_nature=True),
-                thresholds=LongText("If decision thresholds are used, what are they, and why were those parameters chosen?"),
+                thresholds=LongText("If decision thresholds are used, what are they, and why were those parameters chosen?", ai_act_element=10),
                 methodology=LongText("Explanation of how metrics are calculated and averaged, with uncertainty measures and evaluation method.", is_refinable=True, technical_nature=True),
+                environt=LongText("Description of the test conditions and environment.", ai_act_element=8),
                 energy_consumption=Unit("A summary of energy consumption. Unit measuring is a centi-llama, meaning that 100 corresponds to the energy needed per output token by Llama3.2 3B, with greater values indicating higher energy consumption per token. Determines eco friendliness.", is_simple=True, units_symbol=['cll'], units_name=['Centi-llama (cLl)'], format=r'^\d+(?:cll)$'),
                 environmental_impact=LongText("Report of energy consumption, CO2 emissions or any other environmental impact.", technical_nature=True),
-                bias=LongText("Performance and bias across different groups (e.g. ethnicity, gender)", is_refinable=True, technical_nature=True),
+                bias=LongText("Performance and bias across different groups (e.g. ethnicity, gender)", is_refinable=True, technical_nature=True, ai_act_element=8),
+                robustness=LongText("Robustness and stress testing, and out-of-distribution performance", technical_nature=True, ai_act_element=8),
+                limitations=LongText("Performance characteristics and limitations.", is_refinable=True, ai_act_element=11),
             ),
             safety=DotDict(
                 ethics=LongText("Ethical considerations regarding datasets and usage of model, including harmful bias and discrimination concerns. Recommended mitigation measures.", is_simple=True, is_refinable=True),
                 fairness=LongText("Bias or fairness assessments of the model, for example that indicate discrimination against demographic groups.", is_simple=True, is_refinable=True),
-                risks=LongText("Possible threats to the model's validity (design and technical faults) and consequences.", is_simple=True, is_refinable=True),
-                security=LongText("Is the model certified for cybersecurity or is it compliant with specific security standards?", is_simple=True, is_refinable=True),
-                caveats=LongText("Additional concerns that were not covered in the previous sections.", is_refinable=True)
+                monitoring=LongText("Ongoing monitoring procedures post-deployment, accuracy thresholds below which the system triggers a review, performance benchmarks disaggregated by demographic groups where relevant, procedures for acting on detected drift or bias.", is_refinable=True, ai_act_element=10),
+                data_collection=LongText("Data collected from deployers.", is_refinable=True),
+                review=LongText("Frequency of monitoring cycles, thresholds triggering a review or update, serious incident reporting procedure, procedure for feeding monitoring data back into risk management.", is_refinable=True, ai_act_element=12),
+                risks=LongText("Possible threats to the model's validity (design and technical faults) and consequences. Includes identified risks to health, safety, and fundamental rights; risk estimation and evaluation; risk mitigation measures adopted; residual risks accepted; basis for accepting residual risks.", is_simple=True, is_refinable=True, ai_act_element=5),
+                security=LongText("Access controls, encryption in transit and at rest, vulnerability management procedures.", is_simple=True, is_refinable=True, ai_act_element=9),
+                caveats=LongText("Additional concerns that were not covered in the previous sections.", is_refinable=True),
+                human_oversight=LongText("Override and stop mechanisms, interfaces enabling human operators to monitor outputs, training or qualification requirements for operators, documented procedures for human intervention.", ai_act_element=7),
+                standards=LongText("List of harmonised standards applied (e.g. ISO/IEC 42001:2023, EN standards under the AI Act standardisation programme), common specifications, the extent to which each standard was applied, any deviations and their justification", ai_act_element=14)
             ),
         ))
-        self.connector = connector # used by the client - the server does something else and model cards stored there should never set this field
+        self.connector = connector # used by the client - the server does something else and model cards stored there
+        # should never set this field
         #VersionControl.__init__(self)
         self.simple_fields = self.__get_simple_fields() # TODO: consider making this a fixed declaration to save on compute
+        self.ai_act_fields = self.__get_ai_act_fields()
 
     def __enter__(self):
         assert self.connector, "You need a model card connector to use it as a context"
@@ -115,7 +140,7 @@ class ModelCard:
         if key in ["data", "connector", "simple_fields"]: return object.__setattr__(self, key, value)
         if key in self.data: self.data[key].set(value)
         return object.__setattr__(self, key, value)
-    
+
     _task_options = [
                     "#Multimodal",
                     "Audio-Text-to-Text",
@@ -127,7 +152,7 @@ class ModelCard:
                     "Video-Text-to-Text",
                     "Visual Document Retrieval",
                     "Any-to-Any",
-                    
+
                     "#Computer Vision",
                     "Depth Estimation",
                     "Image Classification",
@@ -148,7 +173,7 @@ class ModelCard:
                     "Image Feature Extraction",
                     "Keypoint Detection",
                     "Video-to-Video",
-                    
+
                     "#Natural Language Processing",
                     "Text Classification",
                     "Token Classification",
@@ -162,7 +187,7 @@ class ModelCard:
                     "Fill-Mask",
                     "Sentence Similarity",
                     "Text Ranking",
-                    
+
                     "#Audio",
                     "Text-to-Speech",
                     "Text-to-Audio",
@@ -170,16 +195,16 @@ class ModelCard:
                     "Audio-to-Audio",
                     "Audio Classification",
                     "Voice Activity Detection",
-                    
+
                     "#Tabular",
                     "Tabular Classification",
                     "Tabular Regression",
                     "Time Series Forecasting",
-                    
+
                     "#Reinforcement Learning",
                     "Reinforcement Learning",
                     "Robotics",
-                    
+
                     "#Other",
                     "Other",
                     "unknown"
@@ -240,8 +265,25 @@ class ModelCard:
             simple_fields['contact'] = simple_fields.pop('contact')
         return simple_fields
 
+    def __get_ai_act_fields(self):
+        # used internally in the constructor, as ai act fields do not change
+        ai_act_fields = dict()
+        for k, v in self.data.items():
+            if isinstance(v, dict):
+                for field_k, field_v in v.items():
+                    adjusted_field_name = k+"_"+field_k
+                    assert k not in ai_act_fields, "Duplicate ai act field names in card definition (they must be unique across categories)"
+                    ai_act_fields[adjusted_field_name] = field_v
+            elif hasattr(v, "is_simple") and v.ai_act_element:
+                assert k not in ai_act_fields, "Duplicate ai act field names in card definition (they must be unique across categories)"
+                ai_act_fields[k] = v
+        return ai_act_fields
+
     def get_simple_fields(self):
         return self.simple_fields
+
+    def get_ai_act_fields(self):
+        return self.ai_act_fields
 
     def set_simple_fields(self, simple_field_values: dict[str,str]):
         for k, v in simple_field_values.items():
@@ -310,6 +352,14 @@ class ModelCard:
                 if dotdict: nom += 1
         return nom/denom
 
+    def aiact(self) -> float:
+        nom = 0
+        denom = 0
+        for field in self.ai_act_fields.values():
+            denom += 1
+            if field: nom += 1
+        return nom/denom
+
     def to_markdown_card(self):
         card = ModelCard()
         card.title = self.title
@@ -371,7 +421,9 @@ class ModelCard:
 
         # Compute 5-star rating
         quality = self.quality()
+        aiact = self.aiact()
         ret += "<div><i>"+str(int(round(quality*100)))+"% information completed</i></div>\n"
+        ret += "<div><i>&le;"+str(int(round(aiact*100)))+"% AI act completed</i></div>\n"
         ret += "<h2>— Summary —</h2>\n"
         for field_name, field_value in self.get_simple_fields().items():
             ret += f"<p><b>{field_name}</b>: {field_value.get()}</p>\n"

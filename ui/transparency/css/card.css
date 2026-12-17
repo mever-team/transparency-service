@@ -1471,6 +1471,7 @@ body.trai-card-page {
 .trai-card-page .card-sidebar .card_view > div:hover { background: var(--trai-hover); }
 .trai-card-page .card-sidebar .card_view > div.active { color: var(--trai-accent); background: var(--trai-active); border-color: transparent; font-weight: 650; }
 .trai-card-page #details-info { color: var(--trai-muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.trai-card-page #aiact-info { color: var(--trai-muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
 .trai-card-page .card-sidebar .menu { display: none; padding: 3px 0 3px 12px; margin: 0 0 2px; border: 0; border-radius: 0; width: auto; position: static; background: transparent; }
 .trai-card-page .card-sidebar .menu.active { display: block; position: static; }
 .trai-card-page .card-sidebar .menu > div { margin: 0 0 1px !important; padding: 6px 9px !important; min-height: 30px; font-size: 13px; }
@@ -1876,4 +1877,91 @@ body.trai-card-page {
 
 .trai-card-page .refine-progress-fill {
     background: var(--trai-warn);
+}
+
+/* 16 — EU Focus: question labels and shared field typography.
+   Follow index.css .model-browse-info: same outline, radius and tinted surface. */
+/* Use the page’s theme/foundation body font for ordinary UI text. */
+.trai-card-page :where(*):not(:is(.fa, .fas, .far, .fab, .fa-solid, .fa-regular,
+    .fa-brands, [class^="fa-"], [class*=" fa-"], pre, pre *, code, code *, kbd, samp)) {
+    font-family: inherit !important;
+}
+/* Do not replace the Font Awesome font, nor the monospace font used for code. */
+.trai-card-page .info-tooltip::after {
+    font-family: inherit;
+}
+.trai-card-page #aiact-info {
+    color: var(--trai-muted);
+    font-size: 11px;
+    font-weight: 400;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.trai-card-page #aiact-info:empty { display: none; }
+.trai-card-page #aiActSection .ai-act-source {
+    margin: 4px 20px 16px;
+    color: var(--trai-muted);
+    font-size: 12px;
+    line-height: 1.55;
+    text-align: left;
+}
+.trai-card-page #aiActSection .ai-act-source a { text-decoration: underline; text-underline-offset: 2px; }
+.trai-card-page ul.nacc > li#aiActSection section.ai-act-question {
+    padding-top: 0;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+}
+.trai-card-page #aiActSection .ai-act-question-heading {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--trai-line);
+    border-radius: var(--trai-radius);
+    background: color-mix(in srgb, var(--trai-info) 5%, var(--trai-surface));
+    text-align: left;
+}
+.trai-card-page ul.nacc #aiActSection .ai-act-question-heading > h2 {
+    margin: 0 0 3px;
+    padding: 0;
+    border: 0;
+    color: var(--trai-ink);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+.trai-card-page #aiActSection .ai-act-question-heading > .ai-act-question-description {
+    margin: 0;
+    color: var(--trai-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.trai-card-page .field-label-text {
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.trai-card-page .field-origin {
+    font-size: .9em;
+    font-weight: 400;
+    color: var(--trai-muted);
+    overflow-wrap: anywhere;
+}
+.trai-card-page .field-origin[hidden], .trai-card-page .no-view-fields[hidden] {
+    display: none !important;
+}
+.trai-card-page #aiActSection .no-view-fields:not([hidden]) {
+    color: var(--trai-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+@media (max-width: 720px) {
+    .trai-card-page #aiActSection .ai-act-source { margin-inline: 14px; }
+    .trai-card-page #aiActSection .ai-act-question-heading { padding: 12px 14px; }
+    .trai-card-page ul.nacc #aiActSection .ai-act-question-heading > h2 { font-size: 15px; }
 }

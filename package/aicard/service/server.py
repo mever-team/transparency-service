@@ -195,7 +195,7 @@ def serve(
         def fetch_cards(cursor, owner, WHERE="user=?"):
             # TODO: return only fields relevant to the frontend here (progress: removed overview)
             cursor.execute(f"""
-                SELECT id, title, user, desc, quality, timestamp, overview__type, overview__task, overview__date, report_count, performance__energy_consumption
+                SELECT id, title, user, desc, quality, aiact, timestamp, overview__type, overview__task, overview__date, report_count, performance__energy_consumption
                 FROM cards
                 WHERE {WHERE}
                 """,
@@ -207,16 +207,17 @@ def serve(
                 if row[0] in added_ids: continue
                 added_ids.add(row[0])
                 quality = float(row[4]) if row[4] else 0
-                timestamp = int(row[5]) if row[5] else 0
-                overview_type = row[6]
-                overview_task = row[7]
-                overview_date = row[8]
-                report_count  = row[9]
-                energy  = row[10]
+                aiact = float(row[5]) if row[5] else 0
+                timestamp = int(row[6]) if row[6] else 0
+                overview_type = row[7]
+                overview_task = row[8]
+                overview_date = row[9]
+                report_count  = row[10]
+                energy  = row[11]
                 with card_cache_lock:
                     card = card_cache.get(row[0], None)
                 is_working = bool(card and card.check_completion())
-                results.append({"id": row[0], "name": row[1], "creator": row[2], "desc": row[3], "quality": quality, "energy": energy,
+                results.append({"id": row[0], "name": row[1], "creator": row[2], "desc": row[3], "quality": quality, "aiact": aiact, "energy": energy,
                                 "type": overview_type, "task": overview_task,
                                 "date": overview_date, "report_count": report_count, "working": is_working})
             return results
@@ -422,7 +423,7 @@ def serve(
         logger.info("logged in", user=username)
         return jsonify({"token": token, "admin": False, "expires_in": token_expiration_secs})
 
-    @app.route(domain_prefix+'/cards', methods=['POST'])
+    @app.route(domain_prefix + '/cards', methods=['POST'])
     def get_cards():
         data = request.get_json()
         if data is None:
@@ -582,7 +583,8 @@ def serve(
                     SELECT COUNT(*) AS total FROM matched
                 )
                 SELECT totals.total, cards.id, cards.overview__name, cards.user,
-                       cards.desc, cards.quality, cards.overview__description,
+                       cards.desc, cards.quality, cards.aiact,
+                       cards.overview__description,
                        cards.overview__type, cards.overview__task,
                        cards.overview__date, cards.performance__energy_consumption
                 FROM totals
@@ -600,7 +602,7 @@ def serve(
         total = int(rows[0][0])
         results = []
 
-        for _, card_id, title, creator, desc, quality, overview, model_type, task, date, energy in rows:
+        for _, card_id, title, creator, desc, quality, aiact, overview, model_type, task, date, energy in rows:
             if card_id is None:
                 continue
             overview = overview or ''
@@ -616,6 +618,7 @@ def serve(
                 'creator': creator,
                 'desc': desc,
                 'quality': float(quality or 0),
+                'aiact': float(aiact or 0),
                 'description': overview,
                 'type': model_type,
                 'task': task,
@@ -755,31 +758,31 @@ def serve(
             except (TypeError, ValueError, OverflowError):
                 return 0
 
-        def score_badge(label, score):
+        def score_badge(label, score, prefix=""):
             score = max(0, min(100, score))
             color = (
                 "light-dark(#287c62,#65c69d)" if score > 70 else
                 "light-dark(#b68b19,#e4c15b)" if score > 40 else
                 "#F87F76"
             )
-
             return (
                 f'<div style="display:flex;flex-direction:column;align-items:center;font-size:10px;line-height:1.1;color:light-dark(#626b75,#aab2bd);" aria-label="{label}: {score:.0f}%">'
                 f'<span>{label}</span>'
                 '<svg viewBox="0 0 36 36" aria-hidden="true" style="display:block;width:30px;height:30px;margin-top:3px;">'
                 '<circle cx="18" cy="18" r="15.5" style="fill:none;stroke:light-dark(#dddddd,#444444);stroke-width:2.6;"/>'
-                f'<circle cx="18" cy="18" r="15.5" pathLength="100" transform="rotate(-90 18 18)" style="fill:none;stroke:{color};stroke-width:2.6;stroke-dasharray:{score} 100;stroke-linecap:round;"/>'
-                f'<text x="18" y="18" text-anchor="middle" dominant-baseline="central" style="fill:light-dark(#626b75,#aab2bd);font-size:9px;font-weight:550;">{score:.0f}%</text>'
+                f'<circle cx="18" cy="18" r="15.5" pathLength="100" transform="rotate(-90 18 18)" style="fill:none;stroke:{color};stroke-width:2.6;stroke-dasharray:{prefix}{score} 100;stroke-linecap:round;"/>'
+                f'<text x="18" y="18" text-anchor="middle" dominant-baseline="central" style="fill:light-dark(#626b75,#aab2bd);font-size:9px;font-weight:550;">{prefix}{score:.0f}%</text>'
                 '</svg>'
                 '</div>'
             )
 
         quality = number(card.quality()) * 100
+        aiact = number(card.aiact()) * 100
         energy = max(0, min(200, number(card.energy())))
 
         badges = score_badge("Info", quality)
-        if energy != 0:
-            badges += score_badge("Eco", 100 - energy / 2)
+        badges += score_badge("AIAct", aiact, "&le;")
+        if energy != 0: badges += score_badge("Eco", 100 - energy / 2)
 
         overview = text(card.overview.description)
         if "<img" in overview.lower():
@@ -829,7 +832,7 @@ def serve(
         found = find_card(card_id)
         card = exists(found, "Model card does not exist or has been deleted.").card
         return jsonify(converters.dict2dynamic(card.data, {"title"})
-                       |{"description": card.summary(), "message": found.message, "quality": card.quality(), "energy": card.energy(), "creator": found.creator})
+                       |{"description": card.summary(), "message": found.message, "quality": card.quality(), "aiact": card.aiact(), "energy": card.energy(), "creator": found.creator})
 
     @app.route(domain_prefix+'/card/history/<int:card_id>', methods=['GET'])
     def get_card_history(card_id):
@@ -841,7 +844,7 @@ def serve(
         found = find_card(card_id)
         card = exists(found, "Model card does not exist or has been deleted.").card
         return jsonify(converters.dict2dynamic({"simple": card.get_simple_fields()}, dict())
-                       |{"description": card.summary(), "message": found.message, "quality": card.quality(), "creator": found.creator})
+                       |{"description": card.summary(), "message": found.message, "quality": card.quality(), "aiact": card.aiact(), "creator": found.creator})
 
     @app.route(domain_prefix+'/card/<int:card_id>/locked', methods=['GET'])
     def get_card_locked_status(card_id):
@@ -992,7 +995,7 @@ def serve(
             except Exception as e: abort(404, "Wrong data: "+str(e))
             logger.info("updated a card", user=creator)
             return jsonify(converters.dict2dynamic(card.data, {"title"})
-                           |{"description": card.summary(), "quality": card.quality(), "energy": card.energy(), "creator": card_entry.creator})
+                           |{"description": card.summary(), "quality": card.quality(), "aiact": card.aiact(), "energy": card.energy(), "creator": card_entry.creator})
 
     @app.route(domain_prefix + '/card/simple/<int:card_id>', methods=['PUT'])
     @users.require_auth(token2expiration)
@@ -1015,7 +1018,7 @@ def serve(
                 abort(404, "Wrong data: " + str(e))
             logger.info("updated a card/simple", user=creator)
             return jsonify(converters.dict2dynamic(card.data, {"title"})
-                           | {"description": card.summary(), "quality": card.quality(), "energy": card.energy(),
+                           | {"description": card.summary(), "quality": card.quality(), "aiact": card.aiact(), "energy": card.energy(),
                               "creator": card_entry.creator})
 
     @app.route(domain_prefix+'/card', methods=['POST'])
@@ -1198,7 +1201,7 @@ def serve(
             except Exception as e: abort(404, "Exception: "+str(e))
             logger.info("updated a card with eval data", user=creator)
             return jsonify(converters.dict2dynamic(card.data, {"title"})
-                |{"description": card.summary(), "quality": card.quality(), "energy": card.energy(), "creator": card_entry.creator})
+                |{"description": card.summary(), "quality": card.quality(), "aiact": card.aiact(), "energy": card.energy(), "creator": card_entry.creator})
 
     @app.route(domain_prefix+"/options/<string:section>/<string:field>", methods=["GET"])
     def get_options(section, field):

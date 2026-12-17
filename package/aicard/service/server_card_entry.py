@@ -91,6 +91,7 @@ class ModelCardEntry(contextlib.AbstractContextManager):
         if self.card.overview.name:
             self.card.title = truncate(strip_html_tags(self.card.overview.name), 30)
         quality = self.card.quality()
+        aiact = self.card.aiact()
         summary = self.card.summary()
         desc = summary if summary else ""
         if edit_message:
@@ -103,8 +104,8 @@ class ModelCardEntry(contextlib.AbstractContextManager):
         # print("Card columns:", columns)
         # db_columns = [row[1] for row in self.conn.conn.execute("PRAGMA table_info(cards)").fetchall()]
         # print("DB columns:", db_columns)
-        values = [flattened[key] for key in columns] + [desc, self.card.title, quality, timestamp]
-        columns += ["desc", "title", "quality",
+        values = [flattened[key] for key in columns] + [desc, self.card.title, quality, aiact, timestamp]
+        columns += ["desc", "title", "quality", "aiact",
                     "timestamp"]  # do this after values uses columns, because its a db, not card field
         query = f'''
             UPDATE cards
