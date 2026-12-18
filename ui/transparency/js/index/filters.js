@@ -261,13 +261,16 @@ $(function () {
         return Mustache.render(cardTemplate, {
             id:it.id, name:highlightName(it.name,query),
             percent, dashOffset:100-percent, qualityColor:scoreColor(percent),
-            aiact, aiactDashOffset:100-aiact, aiactColor:scoreColor(aiact),
+            hasAIAct:aiact>60,
+            aiact, aiactDashOffset:0, aiactColor:scoreColor(aiact),
             description:it.description || '',
-            energy, hasEnergy:energy!==0,
+            energy:Math.round(100-energy/2),
+            hasEnergy:energy!==0,
             energyDashOffset:energy/2, energyColor:scoreColor(100-energy/2),
             isDraft:!it.desc, versionText:it.desc || '',
             creatorText:it.creator || '',
-            hasType:!!type, type, task:String(it.task || '').toLowerCase()
+            hasType:!!type, type, task:String(it.task || '').toLowerCase(),
+            aiactText: aiact>90?"Ready":aiact>60?"Partial":""
         });
     }
     function renderPagination(total, count) {
@@ -350,7 +353,7 @@ $(function () {
         $pagination.prop('hidden', true);
         $('#loading').hide();
         $('.repository-results').attr('aria-busy', 'false');
-        $error.text(message + ($tbody.children().length ? ' Previous results are still displayed.' : '')).prop('hidden', false);
+        $error.text(message + ($tbody.children().length ? ' Perhaps you are offline.' : '')).prop('hidden', false);
     }
     const templateReady = Promise.resolve($.get('templates/index/cardRow.mustache')).then(template => {cardTemplate=template;});
     templateReady.catch(() => {}); // Report template failures in refresh().

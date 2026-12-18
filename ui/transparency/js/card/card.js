@@ -177,8 +177,11 @@ $(function() {
         const aiact = Number(jsonData.aiact);
         // Show an upper bound without understating it through rounding.
         const aiactPercent = Math.ceil(Number((Math.max(0, Math.min(1, aiact)) * 100).toFixed(10)));
-        $('#aiact-info').text(jsonData.aiact != null && jsonData.aiact !== '' && Number.isFinite(aiact)
-            ? `(≤${aiactPercent}% AI Act)` : '');
+        if(jsonData.aiact != null && jsonData.aiact !== '' && Number.isFinite(aiact)) {
+            if(aiact>0.9) $('#aiact-info').text(`(Ready)`);
+            else if(aiact>0.6) $('#aiact-info').text(`(Partial)`);
+            else $('#aiact-info').text(`(Non-compliant)`);
+        }
         const energy= Math.max(0, Math.min(200, parseFloat(jsonData.energy) || 0));
         if(energy) {
             const energyColor =
@@ -186,29 +189,29 @@ $(function() {
                 100-energy/2 > 40 ? 'var(--yellow-primary)' :
                 '#F87F76';
             const energyDashOffset = (energy / 2);
-            $("#model-eco").html(`
-                <div style="position:relative;display:flex;align-items:center;justify-content:center;">
-                    <svg class="quality-circle" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="18" fill="none" stroke="var(--bg-tertiary)" stroke-width="3"/>
-                    <circle cx="18" cy="18" r="18"
-                            fill="none"
-                            stroke="${energyColor}"
-                            stroke-width="3"
-                            stroke-dasharray="100"
-                            pathLength="100"
-                            stroke-dashoffset="${energyDashOffset}"/>
-                    <text x="18" y="-5" class="quality-text">eco</text>
-                    </svg>
-                    <i class="fa-solid fa-leaf"
-                       style="position:absolute;
-                              top:50%;
-                              left:50%;
-                              transform:translate(-50%,-50%);
-                              font-size:16px;
-                              color:${energyColor};">
-                    </i>
-                    </div>
-            `);
+            // $("#model-eco").html(`
+            //     <div style="position:relative;display:flex;align-items:center;justify-content:center;">
+            //         <svg class="quality-circle" viewBox="0 0 36 36">
+            //         <circle cx="18" cy="18" r="18" fill="none" stroke="var(--bg-tertiary)" stroke-width="3"/>
+            //         <circle cx="18" cy="18" r="18"
+            //                 fill="none"
+            //                 stroke="${energyColor}"
+            //                 stroke-width="3"
+            //                 stroke-dasharray="100"
+            //                 pathLength="100"
+            //                 stroke-dashoffset="${energyDashOffset}"/>
+            //         <text x="18" y="-5" class="quality-text">eco</text>
+            //         </svg>
+            //         <i class="fa-solid fa-leaf"
+            //            style="position:absolute;
+            //                   top:50%;
+            //                   left:50%;
+            //                   transform:translate(-50%,-50%);
+            //                   font-size:16px;
+            //                   color:${energyColor};">
+            //         </i>
+            //         </div>
+            // `);
         }
         else $("#model-eco").html("");
     }
@@ -503,7 +506,7 @@ $(function() {
         hideHistory();
         $('#simple-view, #aicard-view, #technical-view').removeClass('active');
         $(view === 'details' ? '#technical-view' : view === 'aiact' ? '#aicard-view' : '#simple-view').addClass('active');
-        $('#summary-heading').prop('hidden', view === 'details').text(view === 'aiact' ? 'EU FOCUS' : 'SUMMARY');
+        $('#summary-heading').prop('hidden', view === 'details').text(view === 'aiact' ? 'AI ACT' : 'SUMMARY');
         $menu.toggleClass('active', view === 'details');
         $('.contents').toggleClass('simple', view !== 'details');
         $('.nacc > li').removeClass('active');
@@ -1019,10 +1022,10 @@ $(function() {
 
         const $eu = $('<div class="ai-act-fields">');
         const $disclaimer = $('<p class="ai-act-source">').text(
-            'Technical information related to the elements of AI Act Annex IV. Compliance with the legislation requires properly filling and checking this information, and performing follow-up steps, as described '
+            'Technical information related to the elements of AI Act Annex IV. This information is informative only, with readiness indicating whether a human reviewer should consider checking and filling in missing aspects of provided information. Find a full disclaimer '
         ).append(
-            $('<a>', {href: 'https://www.regulation-ai.eu/en/technical-documentation/#eu-declaration-of-conformity-art-47', target: '_blank', rel: 'noopener noreferrer'}).text('here'),
-            document.createTextNode('. This service and its users assume no responsibility for information correctness or completeness, and no responsibility for availability or immutability. This page is provided in an assistive capacity, at most indicating an upper bound to the information filled, for example to understand how far away certain systems are from AI Act compliance.')
+            $('<a>', {href: 'handbook.html#disclaimers', target: '_blank', rel: 'noopener noreferrer'}).text('here'),
+            document.createTextNode('.')
         );
         $eu.append($disclaimer);
         const groups = new Map(AI_ACT_QUESTIONS.map((question, i) => [i + 1, question]));
